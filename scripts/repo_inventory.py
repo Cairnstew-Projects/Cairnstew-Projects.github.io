@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Build a Markdown inventory of an owner's public repositories.
+
+Uses the GitHub REST API with the token in GH_TOKEN/GITHUB_TOKEN when present
+(public data only; private, fork, and archived repositories are skipped unless
+explicitly requested). README excerpts are truncated to keep prompt context
+bounded.
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+API = "https://api.github.com"
+
+
+def headers(accept: str = "application/vnd.github+json") -> dict[str, str]:
+    out = {"Accept": accept, "User-Agent": "Cairnstew.github.io-repo-inventory/1.0"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        out["Authorization"] = f"Bearer {token}"
+    return out
+
+
+def get_json(url: str) -> object:
+    request = urllib.request.Request(url, headers=headers())
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
+def fetch_readme(full_name: str, max_chars: int) -> str:
+    if max_chars <= 0:
+        return ""
+    request = urllib.request.Request(
+        f"{API}/repos/{full_name}/readme",
+        headers=headers("application/vnd.github.raw"),
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            raw = response.read(max_chars * 4).decode("utf-8", errors="replace")
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
+        return ""
+    text = re.sub(r"\s+", " ", raw).strip()
+    return text[:max_chars].strip()
+
+
+def list_repos(owner: str) -> list[dict]:
+    repos: list[dict] = []
+    page = 1
+    while page <= 5:
+        data = get_json(
+            f"{API}/users/{owner}/repos?type=owner&per_page=100&page={page}&sort=pushed"
+        )
+        if not isinstance(data, list):
+            raise SystemExit("unexpected GitHub API response")
+        repos.extend(data)
+        if len(data) < 100:
+            break
+        page += 1
+    return repos
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--owner", default="Cairnstew")
+    parser.add_argument("--limit", type=int, default=60)
+    parser.add_argument("--readme-chars", type=int, default=900)
+    parser.add_argument("--exclude", action="append", default=[])
+    parser.add_argument("--include-forks", action="store_true")
+    parser.add_argument("--include-archived", action="store_true")
+    parser.add_argument("--out", type=pathlib.Path)
+    args = parser.parse_args()
+
+    excluded = {name.lower() for name in args.exclude}
+    repos = []
+    for repo in list_repos(args.owner):
+        full_name = repo.get("full_name", "")
+        if not full_name or full_name.lower() in excluded:
+            continue
+        if repo.get("private"):
+            continue
+        if repo.get("fork") and not args.include_forks:
+            continue
+        if repo.get("archived") and not args.include_archived:
+            continue
+        repos.append(repo)
+    repos.sort(key=lambda r: r.get("pushed_at") or "", reverse=True)
+    repos = repos[: args.limit]
+
+    readmes: dict[str, str] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {
+            pool.submit(fetch_readme, repo["full_name"], args.readme_chars): repo["full_name"]
+            for repo in repos
+        }
+        for future in concurrent.futures.as_completed(futures):
+            readmes[futures[future]] = future.result()
+
+    generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    lines = [
+        f"# Public repository inventory: {args.owner}",
+        "",
+        f"Generated: {generated}",
+        f"Repositories: {len(repos)} (public, non-fork, non-archived; "
+        "forks/archived/private excluded)",
+        "",
+    ]
+    for repo in repos:
+        full_name = repo["full_name"]
+        topics = ", ".join(repo.get("topics") or []) or "none"
+        lines += [
+            f"## {full_name}",
+            f"- URL: {repo.get('html_url', '')}",
+            f"- Description: {repo.get('description') or 'none'}",
+            f"- Language: {repo.get('language') or 'none'}",
+            f"- Topics: {topics}",
+            f"- Homepage: {repo.get('homepage') or 'none'}",
+            f"- Created: {(repo.get('created_at') or '')[:10]}",
+            f"- Last push: {(repo.get('pushed_at') or '')[:10]}",
+            f"- README excerpt: {readmes.get(full_name) or 'none'}",
+            "",
+        ]
+
+    output = "\n".join(lines) + "\n"
+    if args.out:
+        args.out.write_text(output)
+    else:
+        sys.stdout.write(output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,224 @@
+# Weekly CV refresh from Cairnstew's public repositories.
+#
+# Reads public repository metadata and README excerpts, compares them with the
+# current Hobbies/Experience/Skills content and seed.sql, and opens a reviewable
+# PR for evidenced updates. Manual dispatch defaults to `plan`; the schedule
+# runs `apply`. Nothing merges automatically.
+name: CV repo refresh
+
+on:
+  schedule:
+    - cron: "17 6 * * 2"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "plan (read-only) or apply (edit and open a PR)"
+        type: choice
+        options: [plan, apply]
+        default: plan
+      scope:
+        description: "Focus area (blank = Hobbies/Experience/Skills)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cv-repo-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: refresh CV from public repos
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    env:
+      REFRESH_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Restore usage ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            opencode-ledger-${{ github.ref_name }}-
+            opencode-ledger-
+
+      - name: Check usage budget
+        id: gate
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: gate
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          exit-on: never
+
+      - name: Prepare CV snapshot and repo inventory
+        id: prep
+        if: steps.gate.outputs.should_run == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/cv-snapshot.md"
+          {
+            echo "# CV content snapshot"
+            while IFS= read -r f; do
+              echo
+              echo "## $f"
+              echo
+              cat "$f"
+              echo
+            done < <(find content -type f -name '*.md' | sort)
+            for f in seed.sql schema.sql config.toml README.md AGENTS.md; do
+              echo
+              echo "## $f"
+              echo
+              cat "$f"
+              echo
+            done
+          } > "$snapshot"
+          inventory="$RUNNER_TEMP/repo-inventory.md"
+          python3 scripts/repo_inventory.py \
+            --owner Cairnstew \
+            --exclude Cairnstew/Cairnstew.github.io \
+            --limit 60 \
+            --readme-chars 900 \
+            --out "$inventory"
+          {
+            echo "snapshot=$snapshot"
+            echo "inventory=$inventory"
+            echo "today=$(date -u +%F)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Refresh content from public repos
+        id: refresh
+        if: steps.gate.outputs.should_run == 'true'
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: run
+          prompt-template: cv-repo-refresh
+          vars: |
+            mode=${{ env.REFRESH_MODE }}
+            scope=${{ inputs.scope }}
+            today=${{ steps.prep.outputs.today }}
+            owner=Cairnstew
+          context: |
+            ${{ steps.prep.outputs.snapshot }}
+            ${{ steps.prep.outputs.inventory }}
+          agent: build
+          artifacts-dir: .opencode-ci/repo-refresh
+          timeout: 45m
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          upload-artifacts: false
+
+      - name: Restore protected files and detect changes
+        id: changes
+        if: env.REFRESH_MODE == 'apply' && steps.refresh.outputs.exit_code == '0'
+        run: |
+          set -euo pipefail
+          protected=(.github .opencode-ci.json prompts opencode.json)
+          changed=$(git status --porcelain -- "${protected[@]}" || true)
+          if [ -n "$changed" ]; then
+            echo "::warning title=Protected files reverted::The run changed protected paths; restoring them from HEAD:"
+            printf '%s\n' "$changed"
+          fi
+          git restore --source=HEAD --staged --worktree -- "${protected[@]}"
+          git clean -fdq -- .github prompts opencode.json
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::cv-repo-refresh produced no changes"
+          fi
+
+      - name: Install Nix
+        if: steps.changes.outputs.changed == 'true'
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            fallback = true
+
+      - name: Validate the change
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          python3 scripts/check.py
+          nix build .#site --no-link
+
+      - name: Save usage ledger
+        if: always() && hashFiles('.opencode-ci/ledger.jsonl') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opencode-cv-repo-refresh-${{ github.run_id }}
+          path: .opencode-ci
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Mint pull-request token
+        id: app
+        if: success() && env.REFRESH_MODE == 'apply' && steps.changes.outputs.changed == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.OPENCODE_CI_APP_ID }}
+          private-key: ${{ secrets.OPENCODE_CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open pull request
+        id: pr
+        if: success() && env.REFRESH_MODE == 'apply' && steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.OPENCODE_CI_PR_TOKEN || steps.app.outputs.token || github.token }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: opencode/cv-repo-refresh-${{ github.run_id }}
+          title: "content: refresh CV from public repositories"
+          commit-message: |
+            content: refresh CV from public repositories
+
+            Generated by opencode-ci's `cv-repo-refresh` template.
+          delete-branch: true
+          add-paths: |
+            content
+            seed.sql
+            config.toml
+          body: |
+            Automated CV refresh from Cairnstew's public repository inventory.
+
+            Mode: `${{ env.REFRESH_MODE }}`
+            Scope: `${{ inputs.scope || 'Hobbies/Experience/Skills' }}`
+            Model: `${{ steps.refresh.outputs.model }}`
+            Monthly usage consumed: `${{ steps.refresh.outputs.monthly_delta }}pp`
+
+            Validation ran before opening: `python3 scripts/check.py` and
+            `nix build .#site --no-link`. Review the `## Skipped` section for
+            repositories not reflected. Nothing merges automatically.
+
+      - name: Skipped (budget)
+        if: steps.gate.outputs.should_run != 'true'
+        run: |
+          echo "::warning title=CV repo refresh skipped::${{ steps.gate.outputs.reason }}"

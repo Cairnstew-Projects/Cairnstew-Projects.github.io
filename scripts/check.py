@@ -29,6 +29,7 @@ def check_python() -> None:
         "mcp_server.py",
         "scripts/check.py",
         "scripts/check_links.py",
+        "scripts/repo_inventory.py",
     ):
         path = ROOT / name
         ast.parse(path.read_text(), filename=str(path))

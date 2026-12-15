@@ -24,6 +24,8 @@ Zola 0.22.1 from a pinned nixpkgs revision.
 | `.github/workflows/site-a11y-review.yml` | Manual or `design-review`-label template/a11y review. |
 | `.github/workflows/cv-import.yml` | Manual `plan`/`apply` CV content update → reviewed PR. |
 | `.github/workflows/link-check.yml` | Weekly deterministic link check; optional gated `link-fix` PR. |
+| `.github/workflows/cv-repo-refresh.yml` | Weekly refresh of Hobbies/Experience/Skills from public repos → reviewed PR. |
+| `scripts/repo_inventory.py` | Builds the public-repository inventory digest for the refresh run. |
 
 ## Commands
 
@@ -43,9 +45,9 @@ store. Either edit the markdown directly or update the database and run
 ## Automation
 
 `.github/workflows/opencode-ci.yml` calls the shared opencode-ci defaults
-workflow: issue triage/fix, PR review/fix, every-other-day harden/verify,
-weekly docs drift, CI failure sweep, and the upstream watcher. The scheduled
-feature/implement action is deliberately disabled (`enable-implement: false`).
+workflow: issue triage/fix, PR review/fix, the daily `feature` implementer
+(`enable-implement: true`, local `prompts/feature.md`), every-other-day
+harden/verify, weekly docs drift, CI failure sweep, and the upstream watcher.
 opencode-ci restores protected paths (`.github/`, `.opencode-ci.json`,
 `prompts/`, `opencode.json`) before committing.
 
@@ -60,11 +62,14 @@ Custom gated actions:
   a PR.
 - **Link check** — weekly deterministic scan of URLs in `content/`;
   dispatch with `fix: true` to run the gated `link-fix` prompt and open a PR.
+- **CV repo refresh** — weekly scan of Cairnstew's public repositories;
+  updates Hobbies/Experience/Skills from evidenced metadata and opens a PR.
 
 Manual examples:
 
 ```bash
 gh workflow run cv-import.yml -f request="Update MSc dates" -f mode=plan
+gh workflow run cv-repo-refresh.yml -f mode=plan
 gh workflow run site-a11y-review.yml -f scope="templates"
 gh workflow run link-check.yml -f fix=true
 ```

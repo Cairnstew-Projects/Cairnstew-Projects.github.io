@@ -37,13 +37,13 @@ python3 render.py --db cv.db --content-dir content
 ## Automation
 
 `.github/workflows/opencode-ci.yml` calls the shared opencode-ci defaults
-workflow. The scheduled feature/implement action is disabled; do not re-enable
-it or add an `implement` dispatch path without a user decision. Generated PRs
-are checked by `.github/workflows/ci.yml` plus `scripts/check.py`.
+workflow. The daily feature implementer is enabled with the local
+`prompts/feature.md` template; generated PRs are checked by
+`.github/workflows/ci.yml` plus `scripts/check.py`.
 
-Custom gated workflows: `cv-content-audit.yml` (read-only monthly), 
-`site-a11y-review.yml` (manual/`design-review` label), `cv-import.yml`
-(manual `plan`/`apply`), and `link-check.yml` (deterministic weekly check plus
-optional gated `link-fix`). Their prompt templates live in `prompts/`; treat
-those files as protected automation and edit them only with a deliberate
-manual commit.
+Custom gated workflows: `cv-content-audit.yml` (read-only monthly),
+`cv-repo-refresh.yml` (weekly public-repo refresh), `site-a11y-review.yml`
+(manual/`design-review` label), `cv-import.yml` (manual `plan`/`apply`), and
+`link-check.yml` (deterministic weekly check plus optional gated `link-fix`).
+Their prompt templates live in `prompts/`; treat those files as protected
+automation and edit them only with a deliberate manual commit.
