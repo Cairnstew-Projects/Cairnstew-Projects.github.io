@@ -126,7 +126,7 @@ jobs:
       - name: Check usage budget
         id: gate
         if: steps.report.outputs.broken == 'true'
-        uses: Cairnstew/opencode-ci@main
+        uses: Cairnstew-Projects/opencode-ci@main
         with:
           command: gate
           oidc: true
@@ -137,7 +137,7 @@ jobs:
       - name: Repair links
         id: fix
         if: steps.report.outputs.broken == 'true' && steps.gate.outputs.should_run == 'true'
-        uses: Cairnstew/opencode-ci@main
+        uses: Cairnstew-Projects/opencode-ci@main
         with:
           command: run
           prompt-template: link-fix
