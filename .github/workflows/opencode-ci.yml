@@ -1,0 +1,132 @@
+# opencode-ci defaults caller for Cairnstew.github.io.
+#
+# One reusable workflow call supplies issue triage/fix, PR review/fix,
+# harden/verify, docs drift, the CI failure sweep, and the upstream watcher.
+# Schedule slots are spread from the other Cairnstew repositories (see
+# opencode-ci docs/defaults.md): daily 22:17 UTC, watcher 5/35 past the hour,
+# docs day Saturday, harden anchor 2026-12-15.
+#
+# The feature/implement scheduled action is disabled: this repository is a
+# curated CV site and should not receive automated feature PRs. `implement` is
+# also omitted from the manual dispatch choices.
+name: opencode ci
+
+on:
+  issues:
+    types: [opened, reopened, labeled]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 22 * * *"
+    - cron: "5,35 * * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task to run"
+        type: choice
+        options:
+          [
+            issue-fix,
+            triage,
+            pr-review,
+            review,
+            harden,
+            docs,
+            failures,
+            ci-review,
+            fix-ci,
+            upstream-watch,
+            gate,
+          ]
+        default: gate
+      mode:
+        description: "Task mode (plan/apply/review/fix)"
+        type: choice
+        options: [plan, apply, review, fix]
+        default: plan
+      scope:
+        description: "Focus area (blank = whole project)"
+        type: string
+        default: ""
+      issue-number:
+        description: "Issue number (issue-fix / triage)"
+        type: string
+        default: ""
+      pr-number:
+        description: "PR number (pr-review)"
+        type: string
+        default: ""
+      pr-base:
+        description: "Base ref for review diffs"
+        type: string
+        default: main
+      run-id:
+        description: "Failed run id (fix-ci)"
+        type: string
+        default: ""
+      upstream:
+        description: "Upstream outcome (issue-fix)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  id-token: write
+
+concurrency:
+  group: opencode-ci-${{ github.event_name }}-${{ github.event.issue.number || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  opencode:
+    uses: Cairnstew/opencode-ci/.github/workflows/opencode-defaults.yml@main
+    secrets: inherit
+    with:
+      daily-cron: "17 22 * * *"
+      watch-cron: "5,35 * * * *"
+      enable-implement: false
+      enable-sweep: false
+      enable-gate-on-push: true
+      oidc-client-id: "sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b"
+      pr-oidc-client-id: "sk_88410af9-ae36-4cbd-9422-43c20983a466"
+      pr-environment: "pr-review"
+      setup-python: "3.12"
+      setup-uv: false
+      setup: ""
+      checks: |
+        python3 scripts/check.py
+      add-paths: |
+        content
+        templates
+        scripts
+        render.py
+        mcp_server.py
+        schema.sql
+        seed.sql
+        config.toml
+        flake.nix
+        flake.lock
+        README.md
+        AGENTS.md
+        .gitignore
+      context: |
+        README.md
+        AGENTS.md
+        config.toml
+        flake.nix
+      harden-anchor: "2026-12-15"
+      docs-cadence: weekly
+      docs-day: Saturday
+      task: ${{ inputs.task }}
+      mode: ${{ inputs.mode }}
+      scope: ${{ inputs.scope }}
+      issue-number: ${{ inputs.issue-number }}
+      pr-number: ${{ inputs.pr-number }}
+      pr-base: ${{ inputs.pr-base }}
+      run-id: ${{ inputs.run-id }}
+      upstream: ${{ inputs.upstream }}

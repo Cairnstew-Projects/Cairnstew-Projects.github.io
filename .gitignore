@@ -1,2 +1,14 @@
 # Local nix build output
 /result
+/result-*
+
+# Python
+__pycache__/
+*.py[cod]
+
+# opencode-ci artifacts and usage ledger
+.opencode-ci/
+
+# Local credentials (GitHub App private keys, PATs) — never commit
+/.secrets/
+*.private-key.pem

@@ -1,0 +1,169 @@
+# Scheduled read-only CV content audit.
+#
+# Audits content, seed.sql, and site metadata for stale facts, contradictions,
+# malformed front matter, typos, and empty links. Findings are recorded as a
+# single tracking issue (label `content-audit`); the run never edits files.
+name: CV content audit
+
+on:
+  schedule:
+    - cron: "23 6 1 * *"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Focus area (blank = whole site)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cv-content-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: audit content
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Restore usage ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            opencode-ledger-${{ github.ref_name }}-
+            opencode-ledger-
+
+      - name: Check usage budget
+        id: gate
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: gate
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          exit-on: never
+
+      - name: Prepare content snapshot
+        id: prep
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/cv-snapshot.md"
+          {
+            echo "# CV content snapshot"
+            while IFS= read -r f; do
+              echo
+              echo "## $f"
+              echo
+              cat "$f"
+              echo
+            done < <(find content -type f -name '*.md' | sort)
+            for f in seed.sql config.toml README.md AGENTS.md; do
+              echo
+              echo "## $f"
+              echo
+              cat "$f"
+              echo
+            done
+          } > "$snapshot"
+          echo "snapshot=$snapshot" >> "$GITHUB_OUTPUT"
+          echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Audit CV content
+        id: audit
+        if: steps.gate.outputs.should_run == 'true'
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: run
+          prompt-template: cv-content-audit
+          vars: |
+            scope=${{ inputs.scope }}
+            today=${{ steps.prep.outputs.today }}
+          context: ${{ steps.prep.outputs.snapshot }}
+          agent: plan
+          artifacts-dir: .opencode-ci/audit
+          timeout: 30m
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          upload-artifacts: false
+
+      - name: Publish findings
+        if: steps.audit.outputs.response_file != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESPONSE: ${{ steps.audit.outputs.response_file }}
+        run: |
+          set -euo pipefail
+          findings=unknown
+          if line="$(grep -m1 -E '^FINDINGS:' "$RESPONSE")"; then
+            findings="$(printf '%s' "$line" \
+              | sed -E 's/^FINDINGS:[[:space:]]*//' \
+              | tr -d '`*_' | tr -d '\r' \
+              | tr '[:upper:]' '[:lower:]' \
+              | awk '{print $1}')"
+          fi
+          {
+            echo "## CV content audit"
+            echo
+            cat "$RESPONSE"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$findings" = "none" ]; then
+            echo "::notice::CV content audit found no issues."
+            exit 0
+          fi
+          gh label create content-audit --color 0e8a16 \
+            --description "Scheduled CV content audit findings" 2>/dev/null || true
+          issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --label content-audit --limit 1 --json number --jq '.[0].number // empty')"
+          body="$RUNNER_TEMP/audit-body.md"
+          {
+            echo "<!-- opencode-ci:cv-content-audit -->"
+            echo
+            cat "$RESPONSE"
+            echo
+            echo "---"
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$body"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "CV content audit findings" \
+              --label content-audit --body-file "$body"
+          fi
+
+      - name: Save usage ledger
+        if: always() && hashFiles('.opencode-ci/ledger.jsonl') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opencode-cv-content-audit-${{ github.run_id }}
+          path: .opencode-ci
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Skipped (budget)
+        if: steps.gate.outputs.should_run != 'true'
+        run: |
+          echo "::warning title=CV content audit skipped::${{ steps.gate.outputs.reason }}"

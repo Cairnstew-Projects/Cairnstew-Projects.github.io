@@ -1,0 +1,43 @@
+# Continuous integration for the CV / portfolio site.
+#
+# Runs on pull requests so bot-authored opencode-ci PRs get a real status check,
+# and on main as a pre-deploy smoke test. The deploy workflow owns publishing;
+# this workflow only verifies the source checks and the Zola build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check + build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check Python, content, and renderer
+        run: python3 scripts/check.py
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            fallback = true
+
+      - name: Build site (zola, nixpkgs 9ae611a pin)
+        run: nix build .#site --no-link

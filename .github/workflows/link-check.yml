@@ -1,0 +1,240 @@
+# Deterministic external-link check for content markdown.
+#
+# Weekly schedule and manual dispatch. Reports broken URLs without model spend.
+# Dispatch with `fix: true` to run the gated `link-fix` prompt and open a PR
+# for any repair it can evidence; unresolved links are left for a human.
+name: Link check
+
+on:
+  schedule:
+    - cron: "31 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      fix:
+        description: "Run link-fix on broken links and open a PR"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check content links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      broken: ${{ steps.check.outputs.broken }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check external links
+        id: check
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          set +e
+          python3 scripts/check_links.py | tee "$RUNNER_TEMP/link-report.txt"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "broken=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "broken=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+
+      - name: Add report to summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/link-report.txt" ]; then
+            {
+              echo "## Link check"
+              echo
+              echo '```text'
+              cat "$RUNNER_TEMP/link-report.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: link-check-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/link-report.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Fail when broken links are found
+        if: steps.check.outputs.broken == 'true' && inputs.fix != true
+        run: |
+          echo "::error::Broken links reported; see the job summary."
+          exit 1
+
+  fix:
+    name: repair broken links
+    needs: check
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.fix == true &&
+      needs.check.outputs.broken == 'true'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Regenerate link report
+        id: report
+        run: |
+          set +e
+          python3 scripts/check_links.py > "$RUNNER_TEMP/link-report.txt"
+          status=$?
+          cat "$RUNNER_TEMP/link-report.txt"
+          if [ "$status" -eq 0 ]; then
+            echo "broken=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "broken=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore usage ledger
+        if: steps.report.outputs.broken == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            opencode-ledger-${{ github.ref_name }}-
+            opencode-ledger-
+
+      - name: Check usage budget
+        id: gate
+        if: steps.report.outputs.broken == 'true'
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: gate
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          exit-on: never
+
+      - name: Repair links
+        id: fix
+        if: steps.report.outputs.broken == 'true' && steps.gate.outputs.should_run == 'true'
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: run
+          prompt-template: link-fix
+          vars: |
+            mode=apply
+          context: ${{ runner.temp }}/link-report.txt
+          agent: build
+          artifacts-dir: .opencode-ci/link-fix
+          timeout: 30m
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          upload-artifacts: false
+
+      - name: Restore protected files and detect changes
+        id: changes
+        if: >-
+          steps.report.outputs.broken == 'true' &&
+          steps.gate.outputs.should_run == 'true' &&
+          steps.fix.outputs.exit_code == '0'
+        run: |
+          set -euo pipefail
+          protected=(.github .opencode-ci.json prompts opencode.json)
+          changed=$(git status --porcelain -- "${protected[@]}" || true)
+          if [ -n "$changed" ]; then
+            echo "::warning title=Protected files reverted::The run changed protected paths; restoring them from HEAD:"
+            printf '%s\n' "$changed"
+          fi
+          git restore --source=HEAD --staged --worktree -- "${protected[@]}"
+          git clean -fdq -- .github prompts opencode.json
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::link-fix produced no changes"
+          fi
+
+      - name: Validate the change
+        if: steps.changes.outputs.changed == 'true'
+        run: python3 scripts/check.py
+
+      - name: Save usage ledger
+        if: always() && hashFiles('.opencode-ci/ledger.jsonl') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opencode-link-fix-${{ github.run_id }}
+          path: .opencode-ci
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Mint pull-request token
+        id: app
+        if: success() && steps.changes.outputs.changed == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.OPENCODE_CI_APP_ID }}
+          private-key: ${{ secrets.OPENCODE_CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open pull request
+        id: pr
+        if: success() && steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.OPENCODE_CI_PR_TOKEN || steps.app.outputs.token || github.token }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: opencode/link-fix-${{ github.run_id }}
+          title: "content: repair broken links"
+          commit-message: |
+            content: repair broken links
+
+            Generated by opencode-ci's `link-fix` template.
+          delete-branch: true
+          add-paths: |
+            content
+            seed.sql
+          body: |
+            Automated broken-link repair from opencode-ci (`link-fix`).
+
+            Report: run `${{ github.run_id }}` link-check artifact.
+            Model: `${{ steps.fix.outputs.model }}`
+            Monthly usage consumed: `${{ steps.fix.outputs.monthly_delta }}pp`
+
+            Only evidenced replacements are applied; unresolved links remain for
+            a human. `python3 scripts/check.py` passed before opening this PR.
+            Nothing merges automatically.
+
+      - name: Skipped (budget)
+        if: steps.report.outputs.broken == 'true' && steps.gate.outputs.should_run != 'true'
+        run: |
+          echo "::warning title=Link fix skipped::${{ steps.gate.outputs.reason }}"

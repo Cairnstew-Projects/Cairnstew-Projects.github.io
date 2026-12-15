@@ -1,0 +1,210 @@
+# Manual CV content import/update.
+#
+# `plan` (default) is read-only and returns proposed changes. `apply` edits
+# seed.sql + rendered content, validates them, and opens a reviewable PR.
+# Protected paths are restored before any commit, and nothing merges itself.
+name: CV import
+
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: "CV content change to apply (single line)"
+        required: true
+        type: string
+      mode:
+        description: "plan (read-only) or apply (edit and open a PR)"
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cv-import-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import-content:
+    name: import CV content
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Restore usage ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            opencode-ledger-${{ github.ref_name }}-
+            opencode-ledger-
+
+      - name: Check usage budget
+        id: gate
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: gate
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          exit-on: never
+
+      - name: Prepare content snapshot
+        id: prep
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/cv-snapshot.md"
+          {
+            echo "# CV content snapshot"
+            while IFS= read -r f; do
+              echo
+              echo "## $f"
+              echo
+              cat "$f"
+              echo
+            done < <(find content -type f -name '*.md' | sort)
+            for f in seed.sql schema.sql config.toml README.md AGENTS.md; do
+              echo
+              echo "## $f"
+              echo
+              cat "$f"
+              echo
+            done
+          } > "$snapshot"
+          echo "snapshot=$snapshot" >> "$GITHUB_OUTPUT"
+
+      - name: Apply requested CV change
+        id: import
+        if: steps.gate.outputs.should_run == 'true'
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: run
+          prompt-template: cv-import
+          vars: |
+            request=${{ inputs.request }}
+            mode=${{ inputs.mode }}
+          context: ${{ steps.prep.outputs.snapshot }}
+          agent: build
+          artifacts-dir: .opencode-ci/cv-import
+          timeout: 45m
+          oidc: true
+          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          upload-artifacts: false
+
+      - name: Restore protected files and detect changes
+        id: changes
+        if: inputs.mode == 'apply' && steps.import.outputs.exit_code == '0'
+        run: |
+          set -euo pipefail
+          protected=(.github .opencode-ci.json prompts opencode.json)
+          changed=$(git status --porcelain -- "${protected[@]}" || true)
+          if [ -n "$changed" ]; then
+            echo "::warning title=Protected files reverted::The run changed protected paths; restoring them from HEAD:"
+            printf '%s\n' "$changed"
+          fi
+          git restore --source=HEAD --staged --worktree -- "${protected[@]}"
+          git clean -fdq -- .github prompts opencode.json
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::cv-import produced no changes"
+          fi
+
+      - name: Install Nix
+        if: steps.changes.outputs.changed == 'true'
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            fallback = true
+
+      - name: Validate the change
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          python3 scripts/check.py
+          nix build .#site --no-link
+
+      - name: Save usage ledger
+        if: always() && hashFiles('.opencode-ci/ledger.jsonl') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opencode-cv-import-${{ github.run_id }}
+          path: .opencode-ci
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Mint pull-request token
+        id: app
+        if: success() && inputs.mode == 'apply' && steps.changes.outputs.changed == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.OPENCODE_CI_APP_ID }}
+          private-key: ${{ secrets.OPENCODE_CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open pull request
+        id: pr
+        if: success() && inputs.mode == 'apply' && steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.OPENCODE_CI_PR_TOKEN || steps.app.outputs.token || github.token }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: opencode/cv-import-${{ github.run_id }}
+          title: "content: CV import request"
+          commit-message: |
+            content: apply CV import request
+
+            Generated by opencode-ci's `cv-import` template.
+          delete-branch: true
+          add-paths: |
+            content
+            templates
+            scripts
+            render.py
+            mcp_server.py
+            schema.sql
+            seed.sql
+            config.toml
+            flake.nix
+            flake.lock
+            README.md
+            AGENTS.md
+            .gitignore
+          body: |
+            Automated CV content update from opencode-ci (`cv-import`).
+
+            Request: ${{ inputs.request }}
+            Model: `${{ steps.import.outputs.model }}`
+            Monthly usage consumed: `${{ steps.import.outputs.monthly_delta }}pp`
+
+            Validation ran before opening: `python3 scripts/check.py` and
+            `nix build .#site --no-link`. Nothing merges automatically.
+
+      - name: Skipped (budget)
+        if: steps.gate.outputs.should_run != 'true'
+        run: |
+          echo "::warning title=CV import skipped::${{ steps.gate.outputs.reason }}"

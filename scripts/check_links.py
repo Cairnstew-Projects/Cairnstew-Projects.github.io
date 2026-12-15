@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Check external links in content markdown.
+
+Dependency-free and deterministic: extracts every http(s) URL from
+``content/**/*.md``, checks it concurrently, prints broken links with their
+file:line occurrences, and exits 1 when any link is broken.
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+URL_RE = re.compile(r"https?://[^\s<>()\[\]`\"']+")
+TRAILING = ".,;:!?"
+
+
+def collect_links(root: pathlib.Path) -> dict[str, list[str]]:
+    links: dict[str, list[str]] = {}
+    for path in sorted((root / "content").rglob("*.md")):
+        rel = path.relative_to(root)
+        for lineno, line in enumerate(path.read_text().splitlines(), start=1):
+            for match in URL_RE.finditer(line):
+                url = match.group(0).rstrip(TRAILING)
+                links.setdefault(url, []).append(f"{rel}:{lineno}")
+    return links
+
+
+def check_url(url: str, timeout: float) -> tuple[str, bool, str]:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Cairnstew.github.io-link-check/1.0"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return url, True, f"HTTP {response.status}"
+    except urllib.error.HTTPError as exc:
+        return url, False, f"HTTP {exc.code}"
+    except Exception as exc:  # network, DNS, TLS, timeout
+        return url, False, str(exc)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=15.0,
+        help="Per-URL timeout in seconds (default: 15)",
+    )
+    parser.add_argument(
+        "--root",
+        type=pathlib.Path,
+        default=ROOT,
+        help="Repository root (default: script parent directory)",
+    )
+    args = parser.parse_args()
+
+    links = collect_links(args.root)
+    if not links:
+        print("No external links found in content/.")
+        return 0
+
+    results: list[tuple[str, bool, str]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(check_url, url, args.timeout) for url in links]
+        for future in concurrent.futures.as_completed(futures):
+            results.append(future.result())
+
+    broken = sorted(result for result in results if not result[1])
+    for url, _, reason in broken:
+        print(f"BROKEN {url} ({reason})")
+        for occurrence in links[url]:
+            print(f"  {occurrence}")
+    print(f"Checked {len(links)} URL(s); broken: {len(broken)}.")
+    return 1 if broken else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

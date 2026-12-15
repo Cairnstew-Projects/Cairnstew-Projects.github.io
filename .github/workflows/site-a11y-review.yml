@@ -1,0 +1,131 @@
+# Read-only site accessibility and template review.
+#
+# Runs when a same-repository, non-draft PR receives the `design-review` label,
+# or manually from the Actions tab. Findings are commented on the PR (manual
+# runs appear in the step summary and artifacts). No files are edited.
+name: Site a11y review
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Focus area (blank = whole site)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-a11y-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    name: accessibility review
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.action == 'labeled' &&
+       github.event.label.name == 'design-review' &&
+       github.event.pull_request.draft == false &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    environment: ${{ github.event_name == 'pull_request' && 'pr-review' || 'production' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Restore usage ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            opencode-ledger-${{ github.ref_name }}-
+            opencode-ledger-
+
+      - name: Check usage budget
+        id: gate
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: gate
+          oidc: true
+          oidc-client-id: ${{ github.event_name == 'pull_request' && 'sk_88410af9-ae36-4cbd-9422-43c20983a466' || 'sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b' }}
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          exit-on: never
+
+      - name: Review templates
+        id: review
+        if: steps.gate.outputs.should_run == 'true'
+        uses: Cairnstew/opencode-ci@main
+        with:
+          command: run
+          prompt-template: site-a11y-review
+          vars: |
+            scope=${{ inputs.scope }}
+          context: |
+            README.md
+            AGENTS.md
+            config.toml
+            templates/base.html
+            templates/index.html
+            templates/page.html
+            templates/section.html
+            content/_index.md
+          agent: plan
+          artifacts-dir: .opencode-ci/a11y
+          timeout: 30m
+          oidc: true
+          oidc-client-id: ${{ github.event_name == 'pull_request' && 'sk_88410af9-ae36-4cbd-9422-43c20983a466' || 'sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b' }}
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          upload-artifacts: false
+
+      - name: Publish findings
+        if: steps.review.outputs.response_file != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESPONSE: ${{ steps.review.outputs.response_file }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Site accessibility review"
+            echo
+            cat "$RESPONSE"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" \
+              --repo "$GITHUB_REPOSITORY" --body-file "$RESPONSE"
+          else
+            echo "::notice::Manual run: review the step summary or attached artifact."
+          fi
+
+      - name: Save usage ledger
+        if: always() && hashFiles('.opencode-ci/ledger.jsonl') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .opencode-ci/ledger.jsonl
+          key: opencode-ledger-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opencode-a11y-review-${{ github.run_id }}
+          path: .opencode-ci
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Skipped (budget)
+        if: steps.gate.outputs.should_run != 'true'
+        run: |
+          echo "::warning title=Site a11y review skipped::${{ steps.gate.outputs.reason }}"
