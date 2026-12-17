@@ -105,7 +105,6 @@ jobs:
       oidc-client-id: "sk_33673d56-7ffe-4c9d-b988-2a826782de59"
       pr-oidc-client-id: "sk_33673d56-7ffe-4c9d-b988-2a826782de59"
       pr-environment: "pr-review"
-      setup-python: "3.12"
       setup-uv: false
       setup: ""
       checks: |
