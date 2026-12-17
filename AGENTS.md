@@ -1,4 +1,4 @@
-# AGENTS.md — Cairnstew.github.io
+# AGENTS.md — Cairnstew-Projects.github.io
 
 Guidance for agents working in this repository. Read this before editing.
 

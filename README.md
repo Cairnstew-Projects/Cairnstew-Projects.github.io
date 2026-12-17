@@ -1,4 +1,4 @@
-# Cairnstew.github.io
+# Cairnstew-Projects.github.io
 
 Personal CV / portfolio site for Sean Cairns — a Zola static site built with
 Zola 0.22.1 from a pinned nixpkgs revision.

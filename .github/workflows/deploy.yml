@@ -57,5 +57,5 @@ jobs:
         uses: actions/deploy-pages@v5
 
   # deploy-pages is the only deploy step for this repo (user page:
-  # https://Cairnstew.github.io). No second job needed — deployment runs
+  # https://Cairnstew-Projects.github.io). No second job needed — deployment runs
   # from the artifact uploaded above.

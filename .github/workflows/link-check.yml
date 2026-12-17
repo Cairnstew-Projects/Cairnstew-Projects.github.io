@@ -130,7 +130,7 @@ jobs:
         with:
           command: gate
           oidc: true
-          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          oidc-client-id: sk_33673d56-7ffe-4c9d-b988-2a826782de59
           opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
           exit-on: never
 
@@ -148,7 +148,7 @@ jobs:
           artifacts-dir: .opencode-ci/link-fix
           timeout: 30m
           oidc: true
-          oidc-client-id: sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b
+          oidc-client-id: sk_33673d56-7ffe-4c9d-b988-2a826782de59
           opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
           upload-artifacts: false
 

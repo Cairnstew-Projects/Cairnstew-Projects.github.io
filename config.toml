@@ -1,9 +1,9 @@
-# Zola configuration for the CV / portfolio site (Cairnstew.github.io).
+# Zola configuration for the CV / portfolio site (Cairnstew-Projects.github.io).
 #
 # Content is managed through the sqlite store (schema.sql + seed.sql) and
 # rendered to content/*.md by render.py; templates live in templates/.
 
-base_url = "https://Cairnstew.github.io"
+base_url = "https://Cairnstew-Projects.github.io"
 title = "Sean Cairns"
 description = "Portfolio and CV of Sean Cairns — NixOS systems engineer, open-source author, and Big Data postgraduate."
 author = "Sean Cairns"

@@ -1,4 +1,4 @@
-# opencode-ci defaults caller for Cairnstew.github.io.
+# opencode-ci defaults caller for Cairnstew-Projects.github.io.
 #
 # One reusable workflow call supplies issue triage/fix, PR review/fix,
 # harden/verify, docs drift, the CI failure sweep, and the upstream watcher.
@@ -102,10 +102,9 @@ jobs:
       enable-sweep: false
       enable-gate-on-push: true
       implement-template: "feature"
-      oidc-client-id: "sk_e8db2181-e82f-4c6a-a0d6-813ecd98df0b"
-      pr-oidc-client-id: "sk_88410af9-ae36-4cbd-9422-43c20983a466"
+      oidc-client-id: "sk_33673d56-7ffe-4c9d-b988-2a826782de59"
+      pr-oidc-client-id: "sk_33673d56-7ffe-4c9d-b988-2a826782de59"
       pr-environment: "pr-review"
-      setup-python: "3.12"
       setup-uv: false
       setup: ""
       checks: |
