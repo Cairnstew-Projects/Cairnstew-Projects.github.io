@@ -57,7 +57,7 @@ jobs:
         with:
           command: gate
           oidc: true
-          oidc-client-id: sk_f59bb5b6-8a53-4604-86f1-79016403ee75
+          oidc-client-id: sk_33673d56-7ffe-4c9d-b988-2a826782de59
           opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
           exit-on: never
 
@@ -101,7 +101,7 @@ jobs:
           artifacts-dir: .opencode-ci/cv-import
           timeout: 45m
           oidc: true
-          oidc-client-id: sk_f59bb5b6-8a53-4604-86f1-79016403ee75
+          oidc-client-id: sk_33673d56-7ffe-4c9d-b988-2a826782de59
           opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
           upload-artifacts: false
 
