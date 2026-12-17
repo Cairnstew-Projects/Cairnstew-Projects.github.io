@@ -24,7 +24,7 @@ API = "https://api.github.com"
 
 
 def headers(accept: str = "application/vnd.github+json") -> dict[str, str]:
-    out = {"Accept": accept, "User-Agent": "Cairnstew.github.io-repo-inventory/1.0"}
+    out = {"Accept": accept, "User-Agent": "Cairnstew-Projects.github.io-repo-inventory/1.0"}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
         out["Authorization"] = f"Bearer {token}"
