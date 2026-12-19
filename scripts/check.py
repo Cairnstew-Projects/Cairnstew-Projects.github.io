@@ -32,7 +32,7 @@ def check_python() -> None:
         "scripts/repo_inventory.py",
     ):
         path = ROOT / name
-        ast.parse(path.read_text(), filename=str(path))
+        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         print(f"ok python: {name}")
 
 
@@ -42,7 +42,7 @@ def check_content() -> None:
         raise SystemExit("no content markdown files found")
     for path in files:
         rel = path.relative_to(ROOT)
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         if not text.startswith("+++\n"):
             raise SystemExit(f"{rel}: missing +++ front matter")
         try:
@@ -57,8 +57,8 @@ def check_content() -> None:
 
 
 def check_render() -> None:
-    schema = (ROOT / "schema.sql").read_text()
-    seed = (ROOT / "seed.sql").read_text()
+    schema = (ROOT / "schema.sql").read_text(encoding="utf-8")
+    seed = (ROOT / "seed.sql").read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory() as tmp:
         db = pathlib.Path(tmp) / "cv.db"
         conn = sqlite3.connect(db)
@@ -78,6 +78,7 @@ def check_render() -> None:
                 str(out),
             ],
             check=True,
+            timeout=60,
             stdout=subprocess.DEVNULL,
         )
         rendered = sorted(out.rglob("*.md"))

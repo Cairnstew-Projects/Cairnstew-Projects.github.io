@@ -18,6 +18,7 @@ import pathlib
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = "https://api.github.com"
@@ -40,14 +41,15 @@ def get_json(url: str) -> object:
 def fetch_readme(full_name: str, max_chars: int) -> str:
     if max_chars <= 0:
         return ""
+    quoted = urllib.parse.quote(full_name, safe="/")
     request = urllib.request.Request(
-        f"{API}/repos/{full_name}/readme",
+        f"{API}/repos/{quoted}/readme",
         headers=headers("application/vnd.github.raw"),
     )
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             raw = response.read(max_chars * 4).decode("utf-8", errors="replace")
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
+    except Exception:  # network, DNS, TLS, HTTP error, timeout
         return ""
     text = re.sub(r"\s+", " ", raw).strip()
     return text[:max_chars].strip()
@@ -79,6 +81,12 @@ def main() -> int:
     parser.add_argument("--include-archived", action="store_true")
     parser.add_argument("--out", type=pathlib.Path)
     args = parser.parse_args()
+    if not args.owner.strip():
+        parser.error("--owner must not be empty")
+    if args.limit < 0:
+        parser.error("--limit must be non-negative")
+    if args.readme_chars < 0:
+        parser.error("--readme-chars must be non-negative")
 
     excluded = {name.lower() for name in args.exclude}
     repos = []
@@ -132,7 +140,7 @@ def main() -> int:
 
     output = "\n".join(lines) + "\n"
     if args.out:
-        args.out.write_text(output)
+        args.out.write_text(output, encoding="utf-8")
     else:
         sys.stdout.write(output)
     return 0
