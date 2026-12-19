@@ -23,6 +23,7 @@ Usage:  python3 render.py --db cv.db [--content-dir content]
 """
 
 import argparse
+import json
 import os
 import re
 import sqlite3
@@ -102,18 +103,20 @@ def main() -> None:
 
     conn = sqlite3.connect(args.db)
     conn.row_factory = sqlite3.Row
-
-    used: dict[str, int] = {}
-    written: list[str] = []
-    for section, spec in TYPES.items():
-        for row in list_row(conn, spec["table"]):
-            filename, content = render_row(section, row, used)
-            out = os.path.join(args.content_dir, filename)
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            with open(out, "w") as f:
-                f.write(content)
-            written.append(filename)
-            print(f"wrote {filename}")
+    try:
+        used: dict[str, int] = {}
+        written: list[str] = []
+        for section, spec in TYPES.items():
+            for row in list_row(conn, spec["table"]):
+                filename, content = render_row(section, row, used)
+                out = os.path.join(args.content_dir, filename)
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                with open(out, "w", encoding="utf-8") as f:
+                    f.write(content)
+                written.append(filename)
+                print(f"wrote {filename}")
+    finally:
+        conn.close()
 
     print(f"\n{len(written)} content file(s) written to {args.content_dir}/"
           f" ({len(TYPES)} sections)")
@@ -125,8 +128,7 @@ def json_quote(v) -> str:
         return "true" if v else "false"
     if isinstance(v, int):
         return str(v)
-    import json as _json
-    return _json.dumps(str(v), ensure_ascii=False)
+    return json.dumps(str(v), ensure_ascii=False)
 
 
 if __name__ == "__main__":

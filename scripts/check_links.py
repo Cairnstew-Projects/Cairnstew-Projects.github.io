@@ -25,7 +25,7 @@ def collect_links(root: pathlib.Path) -> dict[str, list[str]]:
     links: dict[str, list[str]] = {}
     for path in sorted((root / "content").rglob("*.md")):
         rel = path.relative_to(root)
-        for lineno, line in enumerate(path.read_text().splitlines(), start=1):
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             for match in URL_RE.finditer(line):
                 url = match.group(0).rstrip(TRAILING)
                 links.setdefault(url, []).append(f"{rel}:{lineno}")
@@ -61,6 +61,8 @@ def main() -> int:
         help="Repository root (default: script parent directory)",
     )
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive")
 
     links = collect_links(args.root)
     if not links:

@@ -62,18 +62,24 @@ def init_db(db_path: str, schema_path: str | None = None) -> sqlite3.Connection:
     c.row_factory = sqlite3.Row
     schema = schema_path or SCHEMA_PATH
     if os.path.exists(schema):
-        with open(schema) as f:
+        with open(schema, encoding="utf-8") as f:
             c.executescript(f.read())
     return c
 
 
 # ── Tool implementations (thin CRUD, no gates) ────────────────────────────────
 
-def cv_list(content_type: str, published_only: bool = False) -> list[dict]:
-    """List rows for one content type. published_only=True hides drafts."""
-    spec = TABLES.get(content_type)
+def _spec(content_type: str) -> dict:
+    """Resolve a content type to its table/column spec, rejecting bad keys."""
+    spec = TABLES.get(content_type) if isinstance(content_type, str) else None
     if spec is None:
         raise ValueError(f"unknown content_type '{content_type}' (expected skills|experience|hobbies)")
+    return spec
+
+
+def cv_list(content_type: str, published_only: bool = False) -> list[dict]:
+    """List rows for one content type. published_only=True hides drafts."""
+    spec = _spec(content_type)
     table = spec["table"]
     where = "WHERE published = 1" if published_only else ""
     rows = conn.execute(
@@ -84,6 +90,8 @@ def cv_list(content_type: str, published_only: bool = False) -> list[dict]:
 
 def _coerce(spec: dict, data: dict) -> dict:
     """Validate field names against the whitelist and coerce ints/bool."""
+    if not isinstance(data, dict):
+        raise ValueError("data must be an object")
     allowed = set(spec["columns"])
     unknown = set(data) - allowed
     if unknown:
@@ -102,9 +110,7 @@ def _coerce(spec: dict, data: dict) -> dict:
 
 def cv_add(content_type: str, data: dict) -> dict:
     """Insert a row. data must contain at least one editable column."""
-    spec = TABLES.get(content_type)
-    if spec is None:
-        raise ValueError(f"unknown content_type '{content_type}'")
+    spec = _spec(content_type)
     table = spec["table"]
     vals = _coerce(spec, data or {})
     if not vals:
@@ -121,9 +127,7 @@ def cv_add(content_type: str, data: dict) -> dict:
 
 def cv_update(content_type: str, id: int, data: dict) -> dict:
     """Update an existing row by id. Missing fields are left unchanged."""
-    spec = TABLES.get(content_type)
-    if spec is None:
-        raise ValueError(f"unknown content_type '{content_type}'")
+    spec = _spec(content_type)
     table = spec["table"]
     vals = _coerce(spec, data or {})
     if not vals:
@@ -142,9 +146,7 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
 
 def cv_delete(content_type: str, id: int) -> dict:
     """Delete a row. Returns the deleted row so the caller can undo/confirm."""
-    spec = TABLES.get(content_type)
-    if spec is None:
-        raise ValueError(f"unknown content_type '{content_type}'")
+    spec = _spec(content_type)
     table = spec["table"]
     row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (int(id),)).fetchone()
     if row is None:
@@ -226,12 +228,24 @@ def send(msg: dict) -> None:
     sys.stdout.flush()
 
 
+def _error(_id, code: int, message: str) -> dict:
+    return {"jsonrpc": "2.0", "id": _id, "error": {"code": code, "message": message}}
+
+
 def handle_request(msg: dict) -> dict | None:
     """Dispatch one JSON-RPC request. Mirrors the goals protocol loop
     (modules/home/goals/mcp_server.py:1518-1567)."""
-    method: str = msg.get("method", "")
+    if not isinstance(msg, dict):
+        return _error(None, -32600, "Invalid Request")
+    method = msg.get("method", "")
     _id = msg.get("id")
-    params: dict = msg.get("params", {})
+    if not isinstance(method, str):
+        return _error(_id, -32600, "Invalid Request")
+    params = msg.get("params", {})
+    if params is None:
+        params = {}
+    if not isinstance(params, dict):
+        return _error(_id, -32602, "Invalid params")
 
     if method == "initialize":
         return {
@@ -250,13 +264,15 @@ def handle_request(msg: dict) -> dict | None:
     elif method == "tools/call":
         tool_name = params.get("name", "")
         arguments = params.get("arguments", {})
+        if not isinstance(tool_name, str):
+            return _error(_id, -32602, "tool name must be a string")
+        if arguments is None:
+            arguments = {}
+        if not isinstance(arguments, dict):
+            return _error(_id, -32602, "tool arguments must be an object")
         fn = TOOL_DISPATCH.get(tool_name)
         if fn is None:
-            return {
-                "jsonrpc": "2.0",
-                "id": _id,
-                "error": {"code": -32601, "message": f"Unknown tool: {tool_name}"},
-            }
+            return _error(_id, -32601, f"Unknown tool: {tool_name}")
         try:
             result = fn(**arguments)
             text = json.dumps(result, indent=2, default=str)
@@ -266,17 +282,9 @@ def handle_request(msg: dict) -> dict | None:
                 "result": {"content": [{"type": "text", "text": text}]},
             }
         except Exception as e:
-            return {
-                "jsonrpc": "2.0",
-                "id": _id,
-                "error": {"code": -32603, "message": f"{e}"},
-            }
+            return _error(_id, -32603, f"{e}")
     else:
-        return {
-            "jsonrpc": "2.0",
-            "id": _id,
-            "error": {"code": -32601, "message": f"Method not found: {method}"},
-        }
+        return _error(_id, -32601, f"Method not found: {method}")
 
 
 def main() -> None:
