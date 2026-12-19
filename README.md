@@ -17,7 +17,8 @@ Zola 0.22.1 from a pinned nixpkgs revision.
 | `flake.nix` | Builds the site (`nix build .#site`) with pinned nixpkgs/Zola. |
 | `.github/workflows/deploy.yml` | Builds and deploys the site to GitHub Pages on `main`. |
 | `.github/workflows/ci.yml` | Pull-request checks: `scripts/check.py` and `nix build .#site`. |
-| `.github/workflows/opencode-ci.yml` | Shared opencode-ci automation wiring. |
+| `.github/workflows/opencode-ci.yml` | Event and explicit-dispatch opencode-ci caller. |
+| `.github/workflows/opencode-scheduled.yml` | Daily scheduled opencode-ci caller for implement, harden/verify, and weekly docs. |
 | `.opencode-ci.json` | opencode-ci budget gate and upstream policy. |
 | `prompts/` | Custom opencode-ci prompt templates (protected from agent commits). |
 | `.github/workflows/cv-content-audit.yml` | Monthly read-only CV content audit → tracking issue. |
@@ -44,12 +45,16 @@ store. Either edit the markdown directly or update the database and run
 
 ## Automation
 
-`.github/workflows/opencode-ci.yml` calls the shared opencode-ci defaults
-workflow: issue triage/fix, PR review/fix, the daily `feature` implementer
+`.github/workflows/opencode-ci.yml` is the event and explicit-dispatch caller
+for the shared opencode-ci defaults workflow: issue triage/fix, PR review/fix,
+push gate, and explicit `workflow_dispatch` tasks. It has no crons.
+`.github/workflows/opencode-scheduled.yml` owns the explicit daily schedule
+(`17 22 * * *`, `task: daily`, `mode: apply`) for the `feature` implementer
 (`enable-implement: true`, local `prompts/feature.md`), every-other-day
-harden/verify, weekly docs drift, CI failure sweep, and the upstream watcher.
-opencode-ci restores protected paths (`.github/`, `.opencode-ci.json`,
-`prompts/`, `opencode.json`) before committing.
+harden/verify, and weekly docs drift. Generated PRs are checked by
+`.github/workflows/ci.yml` plus `scripts/check.py`. opencode-ci restores
+protected paths (`.github/`, `.opencode-ci.json`, `prompts/`, `opencode.json`)
+before committing.
 
 Custom gated actions:
 
