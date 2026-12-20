@@ -39,7 +39,7 @@ python3 render.py --db cv.db --content-dir content
 `.github/workflows/opencode-ci.yml` is the event and explicit-dispatch caller
 for the shared opencode-ci defaults workflow and has no crons.
 `.github/workflows/opencode-scheduled.yml` owns the daily schedule
-(`task: daily`, `mode: apply`) for the feature implementer, harden/verify, and
+(`schedule-group: day`, `mode: apply`) for the feature implementer, harden/verify, and
 weekly docs. The implementer uses the local `prompts/feature.md` template;
 generated PRs are checked by `.github/workflows/ci.yml` plus
 `scripts/check.py`.
