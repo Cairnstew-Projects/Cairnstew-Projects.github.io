@@ -49,7 +49,7 @@ store. Either edit the markdown directly or update the database and run
 for the shared opencode-ci defaults workflow: issue triage/fix, PR review/fix,
 push gate, and explicit `workflow_dispatch` tasks. It has no crons.
 `.github/workflows/opencode-scheduled.yml` owns the explicit daily schedule
-(`17 22 * * *`, `task: daily`, `mode: apply`) for the `feature` implementer
+(`17 22 * * *`, `schedule-group: day`, `mode: apply`) for the `feature` implementer
 (`enable-implement: true`, local `prompts/feature.md`), every-other-day
 harden/verify, and weekly docs drift. Generated PRs are checked by
 `.github/workflows/ci.yml` plus `scripts/check.py`. opencode-ci restores
