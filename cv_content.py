@@ -12,7 +12,7 @@ CONTENT_TYPES = {
         "title": "name",
         "extra": ["category", "proficiency"],
         "body": "description",
-        "columns": ["name", "category", "proficiency", "sort_order", "published"],
+        "columns": ["name", "category", "proficiency", "description", "sort_order", "published"],
     },
     "experience": {
         "table": "experience",
