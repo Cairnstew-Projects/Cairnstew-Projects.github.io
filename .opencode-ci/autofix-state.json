@@ -1,6 +1,14 @@
 {
   "v": 1,
   "fingerprints": {
+    "flow-feature": {
+      "attempts": [
+        {
+          "at": "2026-12-21T01:16:33.426701044Z",
+          "outcome": "pending"
+        }
+      ]
+    },
     "flow-harden": {
       "attempts": [
         {
@@ -15,6 +23,11 @@
       "type": "attempt",
       "fingerprint": "flow-harden",
       "at": "2026-12-21T01:16:26.689518333Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "flow-feature",
+      "at": "2026-12-21T01:16:33.426701044Z"
     }
   ]
 }
