@@ -9,4 +9,9 @@ organization = "Independent / open source"
 start_year = 2023
 url = "https://github.com/Cairnstew"
 +++
-Author of public Nix tooling that powers a personal multi-host fleet:\n\n- agenix-manager — declarative agenix secret management (NixOS module + TUI)\n- tailscale-manager — Tailscale auth-key management (NixOS module + CLI)\n- dscnix — Nix to DSC translation\n- nixos-deploy-tool, my-flake-templates, compose2nix-flake, uup tooling
+Author of public Nix tooling that powers a personal multi-host fleet:
+
+- agenix-manager — declarative agenix secret management (NixOS module + TUI)
+- tailscale-manager — Tailscale auth-key management (NixOS module + CLI)
+- dscnix — Nix to DSC translation
+- nixos-deploy-tool, my-flake-templates, compose2nix-flake, uup tooling
