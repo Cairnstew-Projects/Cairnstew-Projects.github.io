@@ -40,10 +40,19 @@ INSERT INTO skills (name, category, proficiency, description, sort_order, publis
 
 INSERT INTO experience (role, organization, start_year, end_year, description, url, sort_order, published) VALUES
   ('Data Analyst & Research Intern', 'Tres Reynas at Nutty Brown LLC', 2024, 2025,
-   'Built a property-based web application in Django that integrates historical records with GIS tools to support municipal research.\n\n- Designed and managed a MongoDB database for efficient property-record storage and retrieval\n- Automated data-processing workflows in Python, improving research efficiency and data accessibility\n- Research-backed data insights on ownership and development histories, working directly with the CEO',
+   'Built a property-based web application in Django that integrates historical records with GIS tools to support municipal research.
+
+- Designed and managed a MongoDB database for efficient property-record storage and retrieval
+- Automated data-processing workflows in Python, improving research efficiency and data accessibility
+- Research-backed data insights on ownership and development histories, working directly with the CEO',
    'https://tresreynasatnuttybrown.com', 1, 1),
   ('Nix ecosystem tooling (open source author)', 'Independent / open source', 2023, NULL,
-   'Author of public Nix tooling that powers a personal multi-host fleet:\n\n- agenix-manager — declarative agenix secret management (NixOS module + TUI)\n- tailscale-manager — Tailscale auth-key management (NixOS module + CLI)\n- dscnix — Nix to DSC translation\n- nixos-deploy-tool, my-flake-templates, compose2nix-flake, uup tooling',
+   'Author of public Nix tooling that powers a personal multi-host fleet:
+
+- agenix-manager — declarative agenix secret management (NixOS module + TUI)
+- tailscale-manager — Tailscale auth-key management (NixOS module + CLI)
+- dscnix — Nix to DSC translation
+- nixos-deploy-tool, my-flake-templates, compose2nix-flake, uup tooling',
    'https://github.com/Cairnstew', 2, 1),
   ('MSc Big Data Technologies', 'Glasgow Caledonian University', 2026, 2027,
    'Postgraduate study in big data technologies (School of Computing, Engineering & Built Environment; accredited by BCS, ACM, IEEE, QAA). Modules include Cloud Computing & Web Services, IoT, Big Data Platforms, Data Visualisation, Big Data Landscape, Software Development for Data Science, AI & Machine Learning, and Data Ethics & Research Methods — plus a 60-credit dissertation.',
@@ -52,7 +61,10 @@ INSERT INTO experience (role, organization, start_year, end_year, description, u
    'Bachelor of Science in Business Analytics and AI: data analytics, machine learning, business intelligence, and applied statistical modelling, capped by a survey-analytics capstone project for a local non-profit.',
    '', 4, 1),
   ('Data Analyst Team Lead (Capstone)', 'MyPossibilities', 2024, 2024,
-   'Led a team of eight, including international partners from Sheffield Hallam University, to deliver an interactive Power BI dashboard analysing 2023 survey data for a non-profit serving people with intellectual and developmental disabilities.\n\n- Automated data cleaning and transformation in Python (Pandas, SQL)\n- Presented actionable insights and recommendations to stakeholders',
+   'Led a team of eight, including international partners from Sheffield Hallam University, to deliver an interactive Power BI dashboard analysing 2023 survey data for a non-profit serving people with intellectual and developmental disabilities.
+
+- Automated data cleaning and transformation in Python (Pandas, SQL)
+- Presented actionable insights and recommendations to stakeholders',
    'https://mypossibilities.org', 5, 1),
   ('Academic group projects (DevOps & cloud/web)', 'Glasgow Caledonian University', 2026, NULL,
    'Collaborative group coursework alongside the MSc: version-controlled team repositories covering software-engineering DevOps practice (SE DevOps Coursework 1 & 2) and cloud & web services coursework.',
