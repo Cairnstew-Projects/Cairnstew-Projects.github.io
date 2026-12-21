@@ -23,17 +23,19 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def python_files() -> list[pathlib.Path]:
+    return sorted(
+        path
+        for path in ROOT.rglob("*.py")
+        if not any(part.startswith(".") for part in path.relative_to(ROOT).parts)
+    )
+
+
 def check_python() -> None:
-    for name in (
-        "render.py",
-        "mcp_server.py",
-        "scripts/check.py",
-        "scripts/check_links.py",
-        "scripts/repo_inventory.py",
-    ):
-        path = ROOT / name
-        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        print(f"ok python: {name}")
+    for path in python_files():
+        rel = path.relative_to(ROOT)
+        ast.parse(path.read_text(encoding="utf-8"), filename=str(rel))
+        print(f"ok python: {rel}")
 
 
 def check_content() -> None:

@@ -29,28 +29,20 @@ import re
 import sqlite3
 import unicodedata
 
+from cv_content import CONTENT_TYPES
+
 SCHEMA_DEFAULT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
 
-# content_type -> (table, title_column, extra_fields, body_column)
+# content_type -> (table, title_column, extra_fields, body_column). Front-matter
+# fields are derived from the same metadata mcp_server.py uses for CRUD.
 TYPES = {
-    "skills": {
-        "table": "skills",
-        "title": "name",
-        "extra": ["category", "proficiency"],
-        "body": "description",
-    },
-    "experience": {
-        "table": "experience",
-        "title": "role",
-        "extra": ["organization", "start_year", "end_year", "url"],
-        "body": "description",
-    },
-    "hobbies": {
-        "table": "hobbies",
-        "title": "name",
-        "extra": [],
-        "body": "description",
-    },
+    section: {
+        "table": spec["table"],
+        "title": spec["title"],
+        "extra": list(spec["extra"]),
+        "body": spec["body"],
+    }
+    for section, spec in CONTENT_TYPES.items()
 }
 
 
@@ -61,15 +53,18 @@ def slugify(text: str) -> str:
     return text.strip("-") or "untitled"
 
 
-def render_row(section: str, row: dict, used: dict) -> tuple[str, str]:
-    """Build (filename, content) for one row. `used` tracks slug occurrences."""
+def render_row(section: str, row: dict, used: set[str]) -> tuple[str, str]:
+    """Build (filename, content) for one row. `used` tracks emitted filenames."""
     spec = TYPES[section]
     title = row[spec["title"]]
     base = slugify(title)
-    n = used.get(section + "/" + base, 0)
-    used[section + "/" + base] = n + 1
-    slug = base if n == 0 else f"{base}-{n}"
+    slug = base
+    suffix = 1
+    while f"{section}/{slug}.md" in used:
+        slug = f"{base}-{suffix}"
+        suffix += 1
     filename = f"{section}/{slug}.md"
+    used.add(filename)
 
     extra = "\n".join(f"{k} = {json_quote(v)}" for k, v in
                       ((k, row[k]) for k in spec["extra"]) if v not in (None, ""))
@@ -101,10 +96,13 @@ def main() -> None:
     parser.add_argument("--content-dir", default="content", help="Zola content root (default: content)")
     args = parser.parse_args()
 
+    if not os.path.isfile(args.db):
+        parser.error(f"--db does not exist: {args.db}")
+
     conn = sqlite3.connect(args.db)
     conn.row_factory = sqlite3.Row
     try:
-        used: dict[str, int] = {}
+        used: set[str] = set()
         written: list[str] = []
         for section, spec in TYPES.items():
             for row in list_row(conn, spec["table"]):

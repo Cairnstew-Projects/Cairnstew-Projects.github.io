@@ -63,6 +63,9 @@ def main() -> int:
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
+    content_dir = args.root / "content"
+    if not content_dir.is_dir():
+        parser.error(f"content directory not found: {content_dir}")
 
     links = collect_links(args.root)
     if not links:
