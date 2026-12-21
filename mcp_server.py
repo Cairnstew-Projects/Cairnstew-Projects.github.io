@@ -24,32 +24,19 @@ import os
 import sqlite3
 import sys
 
-SCHEMA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
+from cv_content import CONTENT_TYPES
 
-# content_type -> (table, editable columns). Editable columns are whitelisted
-# so tool args can never inject SQL.
+SCHEMA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
+MAX_MESSAGE_CHARS = 1_000_000
+
+# content_type -> (table, editable columns). Derived from shared metadata;
+# columns are whitelisted so tool args can never inject SQL.
 TABLES = {
-    "skills": {
-        "table": "skills",
-        "columns": ["name", "category", "proficiency", "sort_order", "published"],
-    },
-    "experience": {
-        "table": "experience",
-        "columns": [
-            "role",
-            "organization",
-            "start_year",
-            "end_year",
-            "description",
-            "url",
-            "sort_order",
-            "published",
-        ],
-    },
-    "hobbies": {
-        "table": "hobbies",
-        "columns": ["name", "description", "sort_order", "published"],
-    },
+    name: {
+        "table": spec["table"],
+        "columns": list(spec["columns"]),
+    }
+    for name, spec in CONTENT_TYPES.items()
 }
 
 conn: sqlite3.Connection | None = None
@@ -77,8 +64,17 @@ def _spec(content_type: str) -> dict:
     return spec
 
 
+def _row_id(value) -> int:
+    """Validate a row id from tool arguments."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("id must be an integer")
+    return value
+
+
 def cv_list(content_type: str, published_only: bool = False) -> list[dict]:
     """List rows for one content type. published_only=True hides drafts."""
+    if not isinstance(published_only, bool):
+        raise ValueError("published_only must be a boolean")
     spec = _spec(content_type)
     table = spec["table"]
     where = "WHERE published = 1" if published_only else ""
@@ -99,12 +95,23 @@ def _coerce(spec: dict, data: dict) -> dict:
     out = dict(data)
     for key in ("sort_order", "start_year", "end_year"):
         if key in out and out[key] is not None:
+            value = out[key]
+            if isinstance(value, (bool, float)):
+                raise ValueError(f"field '{key}' must be an integer")
             try:
-                out[key] = int(out[key])
+                out[key] = int(value)
             except (TypeError, ValueError):
                 raise ValueError(f"field '{key}' must be an integer")
     if "published" in out and out["published"] is not None:
-        out["published"] = 1 if out["published"] in (True, 1, "1", "true") else 0
+        value = out["published"]
+        if isinstance(value, bool):
+            out["published"] = 1 if value else 0
+        elif isinstance(value, int) and value in (0, 1):
+            out["published"] = value
+        elif isinstance(value, str) and value.lower() in ("0", "1", "false", "true"):
+            out["published"] = 1 if value.lower() in ("1", "true") else 0
+        else:
+            raise ValueError("field 'published' must be a boolean or 0/1")
     return out
 
 
@@ -129,18 +136,19 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
     """Update an existing row by id. Missing fields are left unchanged."""
     spec = _spec(content_type)
     table = spec["table"]
+    row_id = _row_id(id)
     vals = _coerce(spec, data or {})
     if not vals:
         raise ValueError("cv_update requires at least one field in data")
     assignments = ", ".join(f"{col} = ?" for col in vals)
     cur = conn.execute(
         f"UPDATE {table} SET {assignments}, updated_at = datetime('now') WHERE id = ?",
-        (*vals.values(), int(id)),
+        (*vals.values(), row_id),
     )
     conn.commit()
     if cur.rowcount == 0:
-        raise ValueError(f"no row with id {id} in '{content_type}'")
-    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (int(id),)).fetchone()
+        raise ValueError(f"no row with id {row_id} in '{content_type}'")
+    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     return dict(row)
 
 
@@ -148,10 +156,11 @@ def cv_delete(content_type: str, id: int) -> dict:
     """Delete a row. Returns the deleted row so the caller can undo/confirm."""
     spec = _spec(content_type)
     table = spec["table"]
-    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (int(id),)).fetchone()
+    row_id = _row_id(id)
+    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     if row is None:
-        raise ValueError(f"no row with id {id} in '{content_type}'")
-    conn.execute(f"DELETE FROM {table} WHERE id = ?", (int(id),))
+        raise ValueError(f"no row with id {row_id} in '{content_type}'")
+    conn.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))
     conn.commit()
     return dict(row)
 
@@ -287,6 +296,23 @@ def handle_request(msg: dict) -> dict | None:
         return _error(_id, -32601, f"Method not found: {method}")
 
 
+def read_message_line(stream, limit: int = MAX_MESSAGE_CHARS) -> str | None:
+    """Read one line of at most ``limit`` characters, excluding newline.
+
+    Returns None at EOF and "" after discarding an overlong line.
+    """
+    raw = stream.readline(limit + 1)
+    if raw == "":
+        return None
+    if len(raw) > limit and not raw.endswith("\n"):
+        while True:
+            chunk = stream.readline(limit)
+            if not chunk or chunk.endswith("\n"):
+                break
+        return ""
+    return raw
+
+
 def main() -> None:
     global conn
 
@@ -298,7 +324,13 @@ def main() -> None:
     conn = init_db(args.db, schema_path=args.schema)
 
     # stdio line loop — mirrors goals main() (modules/home/goals/mcp_server.py:1599-1609)
-    for raw in sys.stdin:
+    while True:
+        raw = read_message_line(sys.stdin)
+        if raw is None:
+            break
+        if raw == "":
+            send(_error(None, -32600, "Invalid Request: message too large"))
+            continue
         line = raw.strip()
         if not line:
             continue

@@ -22,6 +22,9 @@ import urllib.parse
 import urllib.request
 
 API = "https://api.github.com"
+MAX_LIMIT = 500
+MAX_README_CHARS = 20_000
+MAX_JSON_BYTES = 10 * 1024 * 1024
 
 
 def headers(accept: str = "application/vnd.github+json") -> dict[str, str]:
@@ -35,7 +38,10 @@ def headers(accept: str = "application/vnd.github+json") -> dict[str, str]:
 def get_json(url: str) -> object:
     request = urllib.request.Request(url, headers=headers())
     with urllib.request.urlopen(request, timeout=20) as response:
-        return json.load(response)
+        raw = response.read(MAX_JSON_BYTES + 1)
+    if len(raw) > MAX_JSON_BYTES:
+        raise ValueError("GitHub API response exceeded size limit")
+    return json.loads(raw)
 
 
 def fetch_readme(full_name: str, max_chars: int) -> str:
@@ -57,10 +63,11 @@ def fetch_readme(full_name: str, max_chars: int) -> str:
 
 def list_repos(owner: str) -> list[dict]:
     repos: list[dict] = []
+    quoted_owner = urllib.parse.quote(owner, safe="")
     page = 1
     while page <= 5:
         data = get_json(
-            f"{API}/users/{owner}/repos?type=owner&per_page=100&page={page}&sort=pushed"
+            f"{API}/users/{quoted_owner}/repos?type=owner&per_page=100&page={page}&sort=pushed"
         )
         if not isinstance(data, list):
             raise SystemExit("unexpected GitHub API response")
@@ -85,8 +92,12 @@ def main() -> int:
         parser.error("--owner must not be empty")
     if args.limit < 0:
         parser.error("--limit must be non-negative")
+    if args.limit > MAX_LIMIT:
+        parser.error(f"--limit must be <= {MAX_LIMIT}")
     if args.readme_chars < 0:
         parser.error("--readme-chars must be non-negative")
+    if args.readme_chars > MAX_README_CHARS:
+        parser.error(f"--readme-chars must be <= {MAX_README_CHARS}")
 
     excluded = {name.lower() for name in args.exclude}
     repos = []
