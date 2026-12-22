@@ -5,7 +5,8 @@ CI and opencode-ci run this before a Nix/Zola build:
 
   - Python tools parse as Python.
   - Every content markdown file has TOML front matter delimited by ``+++``.
-  - ``schema.sql`` and ``seed.sql`` load cleanly and ``render.py`` emits pages.
+  - ``schema.sql`` and ``seed.sql`` load cleanly, ``render.py`` emits pages,
+    and the emitted output matches the committed ``content/`` snapshot.
 
 The full Zola build is CI's separate ``nix build .#site`` step.
 """
@@ -86,6 +87,25 @@ def check_render() -> None:
         rendered = sorted(out.rglob("*.md"))
         if not rendered:
             raise SystemExit("render.py wrote no content files")
+
+        rendered_rels = {path.relative_to(out) for path in rendered}
+        drift: list[str] = []
+        for rel in sorted(rendered_rels):
+            expected = (out / rel).read_text(encoding="utf-8")
+            committed_path = ROOT / "content" / rel
+            if not committed_path.is_file():
+                drift.append(f"{rel}: rendered from seed.sql but missing from content/")
+            elif committed_path.read_text(encoding="utf-8") != expected:
+                drift.append(
+                    f"{rel}: content differs from seed.sql render "
+                    "(run render.py against seed.sql)"
+                )
+        for path in sorted((ROOT / "content").rglob("*.md")):
+            rel = path.relative_to(ROOT / "content")
+            if rel.name != "_index.md" and rel not in rendered_rels:
+                drift.append(f"{rel}: present in content/ but not produced by seed.sql render")
+        if drift:
+            raise SystemExit("content snapshot drift:\n  " + "\n  ".join(drift))
     print(f"ok render: {len(rendered)} files")
 
 
