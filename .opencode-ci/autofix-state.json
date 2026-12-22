@@ -1,6 +1,15 @@
 {
   "v": 1,
   "fingerprints": {
+    "d5bb915d8d05431d": {
+      "attempts": [
+        {
+          "issue": 13,
+          "at": "2026-12-22T20:12:53.566507957Z",
+          "outcome": "pending"
+        }
+      ]
+    },
     "flow-feature": {
       "attempts": [
         {
@@ -178,6 +187,12 @@
       "at": "2026-12-22T20:00:29.858667173Z",
       "sha": "fc0d55a6bd0b8e536e00d1b405f6d1392c331e3a",
       "ci": "green"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "d5bb915d8d05431d",
+      "issue": 13,
+      "at": "2026-12-22T20:12:53.566507957Z"
     }
   ]
 }
