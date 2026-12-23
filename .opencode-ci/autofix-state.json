@@ -108,6 +108,15 @@
         }
       ]
     },
+    "pr-18": {
+      "attempts": [
+        {
+          "issue": 18,
+          "at": "2026-12-23T02:20:38.831648377Z",
+          "outcome": "pending"
+        }
+      ]
+    },
     "pr-8": {
       "attempts": [
         {
@@ -278,6 +287,12 @@
       "type": "attempt",
       "fingerprint": "flow-feature",
       "at": "2026-12-23T02:18:31.503409404Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-18",
+      "issue": 18,
+      "at": "2026-12-23T02:20:38.831648377Z"
     }
   ]
 }
