@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import datetime as dt
+import http.client
 import json
 import os
 import pathlib
@@ -58,7 +59,17 @@ def fetch_readme(full_name: str, max_chars: int) -> str:
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             return ""
-        raise
+        print(
+            f"warning: README unavailable for {full_name}: HTTP {exc.code}",
+            file=sys.stderr,
+        )
+        return ""
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        print(
+            f"warning: README unavailable for {full_name}: {exc}",
+            file=sys.stderr,
+        )
+        return ""
     text = re.sub(r"\s+", " ", raw).strip()
     return text[:max_chars].strip()
 

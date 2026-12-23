@@ -290,7 +290,7 @@ def handle_request(msg: dict) -> dict | None:
                 "id": _id,
                 "result": {"content": [{"type": "text", "text": text}]},
             }
-        except (TypeError, ValueError, sqlite3.Error) as e:
+        except (TypeError, ValueError, OverflowError, sqlite3.Error) as e:
             return _error(_id, -32603, f"{e}")
     else:
         return _error(_id, -32601, f"Method not found: {method}")
