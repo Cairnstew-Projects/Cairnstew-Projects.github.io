@@ -2,6 +2,11 @@
 {% import "_macros.html" as icons %}
 
 {% block title %}{{ section.title }} · {{ config.title }}{% endblock title %}
+{% block description %}{% if section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}{% endblock description %}
+{% block canonical_url %}{{ section.permalink }}{% endblock canonical_url %}
+{% block og_title %}{{ section.title }} · {{ config.title }}{% endblock og_title %}
+{% block og_description %}{% if section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}{% endblock og_description %}
+{% block og_url %}{{ section.permalink }}{% endblock og_url %}
 
 {% block content %}
   <div class="page-head">
