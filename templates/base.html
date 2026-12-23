@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0e0d10" media="(prefers-color-scheme: dark)">
   <title>{% block title %}{{ config.title }}{% endblock title %}</title>
   <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}">
+  <link rel="canonical" href="{% block canonical_url %}{{ get_url(path="/", trailing_slash=true) }}{% endblock canonical_url %}">
 
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="{% block og_type %}website{% endblock og_type %}">
   <meta property="og:site_name" content="{{ config.title }}">
   <meta property="og:title" content="{% block og_title %}{{ config.title }}{% endblock og_title %}">
   <meta property="og:description" content="{% block og_description %}{{ config.description }}{% endblock og_description %}">
-  <meta property="og:url" content="{{ get_url(path="/", trailing_slash=true) | safe }}">
+  <meta property="og:url" content="{% block og_url %}{{ get_url(path="/", trailing_slash=true) }}{% endblock og_url %}">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='28' font-weight='700' fill='white' text-anchor='middle'%3ESC%3C/text%3E%3C/svg%3E">
 
