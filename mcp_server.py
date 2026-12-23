@@ -19,6 +19,7 @@ Usage: mcp_server.py --db <cv.db> --schema schema.sql
 """
 
 import argparse
+import inspect
 import json
 import os
 import sqlite3
@@ -45,12 +46,16 @@ conn: sqlite3.Connection | None = None
 def init_db(db_path: str, schema_path: str | None = None) -> sqlite3.Connection:
     """Open (creating if needed) the DB and apply schema.sql. Mirrors the goals
     server's init_db (modules/home/goals/mcp_server.py:23-34)."""
+    schema = schema_path or SCHEMA_PATH
+    with open(schema, encoding="utf-8") as f:
+        schema_sql = f.read()
     c = sqlite3.connect(db_path)
     c.row_factory = sqlite3.Row
-    schema = schema_path or SCHEMA_PATH
-    if os.path.exists(schema):
-        with open(schema, encoding="utf-8") as f:
-            c.executescript(f.read())
+    try:
+        c.executescript(schema_sql)
+    except Exception:
+        c.close()
+        raise
     return c
 
 
@@ -119,7 +124,7 @@ def cv_add(content_type: str, data: dict) -> dict:
     """Insert a row. data must contain at least one editable column."""
     spec = _spec(content_type)
     table = spec["table"]
-    vals = _coerce(spec, data or {})
+    vals = _coerce(spec, data)
     if not vals:
         raise ValueError("cv_add requires at least one field in data")
     cols = ", ".join(vals)
@@ -137,7 +142,7 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
     spec = _spec(content_type)
     table = spec["table"]
     row_id = _row_id(id)
-    vals = _coerce(spec, data or {})
+    vals = _coerce(spec, data)
     if not vals:
         raise ValueError("cv_update requires at least one field in data")
     assignments = ", ".join(f"{col} = ?" for col in vals)
@@ -283,6 +288,10 @@ def handle_request(msg: dict) -> dict | None:
         if fn is None:
             return _error(_id, -32601, f"Unknown tool: {tool_name}")
         try:
+            inspect.signature(fn).bind(**arguments)
+        except TypeError as e:
+            return _error(_id, -32602, f"Invalid arguments for {tool_name}: {e}")
+        try:
             result = fn(**arguments)
             text = json.dumps(result, indent=2, default=str)
             return {
@@ -322,25 +331,28 @@ def main() -> None:
     args = parser.parse_args()
 
     conn = init_db(args.db, schema_path=args.schema)
-
-    # stdio line loop — mirrors goals main() (modules/home/goals/mcp_server.py:1599-1609)
-    while True:
-        raw = read_message_line(sys.stdin)
-        if raw is None:
-            break
-        if raw == "":
-            send(_error(None, -32600, "Invalid Request: message too large"))
-            continue
-        line = raw.strip()
-        if not line:
-            continue
-        try:
-            msg = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        resp = handle_request(msg)
-        if resp is not None:
-            send(resp)
+    try:
+        # stdio line loop — mirrors goals main() (modules/home/goals/mcp_server.py:1599-1609)
+        while True:
+            raw = read_message_line(sys.stdin)
+            if raw is None:
+                break
+            if raw == "":
+                send(_error(None, -32600, "Invalid Request: message too large"))
+                continue
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError as e:
+                send(_error(None, -32700, f"Parse error: {e.msg}"))
+                continue
+            resp = handle_request(msg)
+            if resp is not None:
+                send(resp)
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":

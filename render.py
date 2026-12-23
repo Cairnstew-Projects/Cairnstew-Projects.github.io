@@ -33,18 +33,6 @@ from cv_content import CONTENT_TYPES
 
 SCHEMA_DEFAULT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
 
-# content_type -> (table, title_column, extra_fields, body_column). Front-matter
-# fields are derived from the same metadata mcp_server.py uses for CRUD.
-TYPES = {
-    section: {
-        "table": spec["table"],
-        "title": spec["title"],
-        "extra": list(spec["extra"]),
-        "body": spec["body"],
-    }
-    for section, spec in CONTENT_TYPES.items()
-}
-
 
 def slugify(text: str) -> str:
     """Best-effort URL slug from a title. Kept conservative and deterministic."""
@@ -55,7 +43,7 @@ def slugify(text: str) -> str:
 
 def render_row(section: str, row: dict, used: set[str]) -> tuple[str, str]:
     """Build (filename, content) for one row. `used` tracks emitted filenames."""
-    spec = TYPES[section]
+    spec = CONTENT_TYPES[section]
     title = row[spec["title"]]
     base = slugify(title)
     slug = base
@@ -99,12 +87,17 @@ def main() -> None:
     if not os.path.isfile(args.db):
         parser.error(f"--db does not exist: {args.db}")
 
+    schema_path = args.schema or SCHEMA_DEFAULT
+    with open(schema_path, encoding="utf-8") as f:
+        schema_sql = f.read()
+
     conn = sqlite3.connect(args.db)
     conn.row_factory = sqlite3.Row
     try:
+        conn.executescript(schema_sql)
         used: set[str] = set()
         written: list[str] = []
-        for section, spec in TYPES.items():
+        for section, spec in CONTENT_TYPES.items():
             for row in list_row(conn, spec["table"]):
                 filename, content = render_row(section, row, used)
                 out = os.path.join(args.content_dir, filename)
@@ -117,7 +110,7 @@ def main() -> None:
         conn.close()
 
     print(f"\n{len(written)} content file(s) written to {args.content_dir}/"
-          f" ({len(TYPES)} sections)")
+          f" ({len(CONTENT_TYPES)} sections)")
 
 
 def json_quote(v) -> str:
