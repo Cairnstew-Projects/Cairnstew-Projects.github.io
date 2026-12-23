@@ -55,8 +55,10 @@ def fetch_readme(full_name: str, max_chars: int) -> str:
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             raw = response.read(max_chars * 4).decode("utf-8", errors="replace")
-    except Exception:  # network, DNS, TLS, HTTP error, timeout
-        return ""
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return ""
+        raise
     text = re.sub(r"\s+", " ", raw).strip()
     return text[:max_chars].strip()
 
