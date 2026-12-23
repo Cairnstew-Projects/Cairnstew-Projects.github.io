@@ -33,11 +33,11 @@ def collect_links(root: pathlib.Path) -> dict[str, list[str]]:
 
 
 def check_url(url: str, timeout: float) -> tuple[str, bool, str]:
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Cairnstew-Projects.github.io-link-check/1.0"},
-    )
     try:
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Cairnstew-Projects.github.io-link-check/1.0"},
+        )
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return url, True, f"HTTP {response.status}"
     except urllib.error.HTTPError as exc:
