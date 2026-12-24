@@ -148,6 +148,15 @@
         }
       ]
     },
+    "pr-21": {
+      "attempts": [
+        {
+          "issue": 21,
+          "at": "2026-12-24T02:40:02.964754631Z",
+          "outcome": "pending"
+        }
+      ]
+    },
     "pr-8": {
       "attempts": [
         {
@@ -363,6 +372,12 @@
       "type": "attempt",
       "fingerprint": "flow-feature",
       "at": "2026-12-24T02:37:41.112163262Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-21",
+      "issue": 21,
+      "at": "2026-12-24T02:40:02.964754631Z"
     }
   ]
 }
