@@ -75,6 +75,22 @@
 
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; }
+    .skip-link {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 100;
+      padding: 0.55rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+      font-weight: 650;
+      transform: translateY(calc(-100% - 1rem));
+    }
+    .skip-link:focus { transform: translateY(0); text-decoration: none; }
+    main:focus { outline: none; }
     :root {
       --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
@@ -253,7 +269,7 @@
       flex: 0 0 auto;
     }
     .block-head .more { font-size: 0.9rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
-    section[id], h1[id], h2[id], h3[id] { scroll-margin-top: 5rem; }
+    section[id], main[id], h1[id], h2[id], h3[id] { scroll-margin-top: 5rem; }
 
     /* ── Cards ─────────────────────────────────────────────────── */
     .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -425,7 +441,7 @@
     /* ── Print (Save as PDF) ───────────────────────────────────── */
     @media print {
       :root { color-scheme: light; --bg: #ffffff; --surface: #ffffff; --text: #111; --muted: #444; --border: #ddd; --accent: #111; --accent-strong: #111; --accent-soft: #eee; --on-accent: #fff; --accent-gradient: none; }
-      .site-header, .icon-btn, .hero-actions, .block-head .more, .back-link, .site-footer { display: none; }
+      .skip-link, .site-header, .icon-btn, .hero-actions, .block-head .more, .back-link, .site-footer { display: none; }
       body { font-size: 11pt; }
       main { max-width: 100%; padding: 0; }
       .card, .timeline > li, .chip { box-shadow: none; break-inside: avoid; }
@@ -439,6 +455,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <nav class="nav">
       <a class="brand" href="{{ get_url(path="/") }}">{{ config.title }}</a>
@@ -455,7 +472,7 @@
     </nav>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     {% block content %}{% endblock content %}
   </main>
 
