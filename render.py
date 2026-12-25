@@ -26,12 +26,11 @@ import argparse
 import json
 import os
 import re
-import sqlite3
 import unicodedata
 
-from cv_content import CONTENT_TYPES
+from cv_content import CONTENT_TYPES, DEFAULT_SCHEMA_PATH, fetch_rows, open_db
 
-SCHEMA_DEFAULT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
+SCHEMA_DEFAULT = DEFAULT_SCHEMA_PATH
 
 
 def slugify(text: str) -> str:
@@ -72,11 +71,6 @@ def render_row(section: str, row: dict, used: set[str]) -> tuple[str, str]:
     return filename, markdown
 
 
-def list_row(conn: sqlite3.Connection, table: str) -> list[dict]:
-    rows = conn.execute(f"SELECT * FROM {table} ORDER BY sort_order ASC, id ASC").fetchall()
-    return [dict(r) for r in rows]
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render the CV sqlite store into Zola content")
     parser.add_argument("--db", required=True, help="Path to the SQLite content database")
@@ -87,18 +81,12 @@ def main() -> None:
     if not os.path.isfile(args.db):
         parser.error(f"--db does not exist: {args.db}")
 
-    schema_path = args.schema or SCHEMA_DEFAULT
-    with open(schema_path, encoding="utf-8") as f:
-        schema_sql = f.read()
-
-    conn = sqlite3.connect(args.db)
-    conn.row_factory = sqlite3.Row
+    conn = open_db(args.db, args.schema or SCHEMA_DEFAULT)
     try:
-        conn.executescript(schema_sql)
         used: set[str] = set()
         written: list[str] = []
-        for section, spec in CONTENT_TYPES.items():
-            for row in list_row(conn, spec["table"]):
+        for section in CONTENT_TYPES:
+            for row in fetch_rows(conn, section):
                 filename, content = render_row(section, row, used)
                 out = os.path.join(args.content_dir, filename)
                 os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -119,7 +107,7 @@ def json_quote(v) -> str:
         return "true" if v else "false"
     if isinstance(v, int):
         return str(v)
-    return json.dumps(str(v), ensure_ascii=False)
+    return json.dumps(str(v), ensure_ascii=False).replace("\x7f", "\\u007F")
 
 
 if __name__ == "__main__":

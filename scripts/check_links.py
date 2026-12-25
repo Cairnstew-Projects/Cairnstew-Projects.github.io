@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import math
 import pathlib
 import re
 import sys
@@ -61,8 +62,8 @@ def main() -> int:
         help="Repository root (default: script parent directory)",
     )
     args = parser.parse_args()
-    if args.timeout <= 0:
-        parser.error("--timeout must be positive")
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout must be a positive finite number")
     content_dir = args.root / "content"
     if not content_dir.is_dir():
         parser.error(f"content directory not found: {content_dir}")

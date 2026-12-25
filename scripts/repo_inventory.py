@@ -44,6 +44,11 @@ def get_json(url: str) -> object:
     return json.loads(raw)
 
 
+def one_line(value: object) -> str:
+    """Collapse untrusted external text to a single line with normalized whitespace."""
+    return re.sub(r"\s+", " ", str(value)).strip()
+
+
 def fetch_readme(full_name: str, max_chars: int) -> str:
     if max_chars <= 0:
         return ""
@@ -55,9 +60,13 @@ def fetch_readme(full_name: str, max_chars: int) -> str:
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             raw = response.read(max_chars * 4).decode("utf-8", errors="replace")
-    except Exception:  # network, DNS, TLS, HTTP error, timeout
-        return ""
-    text = re.sub(r"\s+", " ", raw).strip()
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return ""
+        return one_line(f"README unavailable (HTTP {exc.code})")
+    except Exception as exc:  # network, DNS, TLS, timeout
+        return one_line(f"README unavailable ({exc})")
+    text = one_line(raw)
     return text[:max_chars].strip()
 
 
@@ -102,8 +111,10 @@ def main() -> int:
     excluded = {name.lower() for name in args.exclude}
     repos = []
     for repo in list_repos(args.owner):
-        full_name = repo.get("full_name", "")
-        if not full_name or full_name.lower() in excluded:
+        full_name = repo.get("full_name")
+        if not isinstance(full_name, str) or not full_name:
+            continue
+        if full_name.lower() in excluded:
             continue
         if repo.get("private"):
             continue
@@ -112,7 +123,7 @@ def main() -> int:
         if repo.get("archived") and not args.include_archived:
             continue
         repos.append(repo)
-    repos.sort(key=lambda r: r.get("pushed_at") or "", reverse=True)
+    repos.sort(key=lambda r: str(r.get("pushed_at") or ""), reverse=True)
     repos = repos[: args.limit]
 
     readmes: dict[str, str] = {}
@@ -126,7 +137,7 @@ def main() -> int:
 
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = [
-        f"# Public repository inventory: {args.owner}",
+        f"# Public repository inventory: {one_line(args.owner)}",
         "",
         f"Generated: {generated}",
         f"Repositories: {len(repos)} (public, non-fork, non-archived; "
@@ -135,16 +146,21 @@ def main() -> int:
     ]
     for repo in repos:
         full_name = repo["full_name"]
-        topics = ", ".join(repo.get("topics") or []) or "none"
+        raw_topics = repo.get("topics")
+        if isinstance(raw_topics, list):
+            cleaned = [one_line(item) for item in raw_topics if item is not None]
+            topics = ", ".join(item for item in cleaned if item) or "none"
+        else:
+            topics = "none"
         lines += [
-            f"## {full_name}",
-            f"- URL: {repo.get('html_url', '')}",
-            f"- Description: {repo.get('description') or 'none'}",
-            f"- Language: {repo.get('language') or 'none'}",
+            f"## {one_line(full_name)}",
+            f"- URL: {one_line(repo.get('html_url') or '')}",
+            f"- Description: {one_line(repo.get('description') or '') or 'none'}",
+            f"- Language: {one_line(repo.get('language') or '') or 'none'}",
             f"- Topics: {topics}",
-            f"- Homepage: {repo.get('homepage') or 'none'}",
-            f"- Created: {(repo.get('created_at') or '')[:10]}",
-            f"- Last push: {(repo.get('pushed_at') or '')[:10]}",
+            f"- Homepage: {one_line(repo.get('homepage') or '') or 'none'}",
+            f"- Created: {one_line(repo.get('created_at') or '')[:10]}",
+            f"- Last push: {one_line(repo.get('pushed_at') or '')[:10]}",
             f"- README excerpt: {readmes.get(full_name) or 'none'}",
             "",
         ]

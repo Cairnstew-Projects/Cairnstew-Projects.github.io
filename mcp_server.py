@@ -21,24 +21,13 @@ Usage: mcp_server.py --db <cv.db> --schema schema.sql
 import argparse
 import inspect
 import json
-import os
 import sqlite3
 import sys
 
-from cv_content import CONTENT_TYPES
+from cv_content import DEFAULT_SCHEMA_PATH, content_spec, fetch_rows, open_db
 
-SCHEMA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
+SCHEMA_PATH = DEFAULT_SCHEMA_PATH
 MAX_MESSAGE_CHARS = 1_000_000
-
-# content_type -> (table, editable columns). Derived from shared metadata;
-# columns are whitelisted so tool args can never inject SQL.
-TABLES = {
-    name: {
-        "table": spec["table"],
-        "columns": list(spec["columns"]),
-    }
-    for name, spec in CONTENT_TYPES.items()
-}
 
 conn: sqlite3.Connection | None = None
 
@@ -46,28 +35,10 @@ conn: sqlite3.Connection | None = None
 def init_db(db_path: str, schema_path: str | None = None) -> sqlite3.Connection:
     """Open (creating if needed) the DB and apply schema.sql. Mirrors the goals
     server's init_db (modules/home/goals/mcp_server.py:23-34)."""
-    schema = schema_path or SCHEMA_PATH
-    with open(schema, encoding="utf-8") as f:
-        schema_sql = f.read()
-    c = sqlite3.connect(db_path)
-    c.row_factory = sqlite3.Row
-    try:
-        c.executescript(schema_sql)
-    except Exception:
-        c.close()
-        raise
-    return c
+    return open_db(db_path, schema_path or SCHEMA_PATH)
 
 
 # ── Tool implementations (thin CRUD, no gates) ────────────────────────────────
-
-def _spec(content_type: str) -> dict:
-    """Resolve a content type to its table/column spec, rejecting bad keys."""
-    spec = TABLES.get(content_type) if isinstance(content_type, str) else None
-    if spec is None:
-        raise ValueError(f"unknown content_type '{content_type}' (expected skills|experience|hobbies)")
-    return spec
-
 
 def _row_id(value) -> int:
     """Validate a row id from tool arguments."""
@@ -78,19 +49,11 @@ def _row_id(value) -> int:
 
 def cv_list(content_type: str, published_only: bool = False) -> list[dict]:
     """List rows for one content type. published_only=True hides drafts."""
-    if not isinstance(published_only, bool):
-        raise ValueError("published_only must be a boolean")
-    spec = _spec(content_type)
-    table = spec["table"]
-    where = "WHERE published = 1" if published_only else ""
-    rows = conn.execute(
-        f"SELECT * FROM {table} {where} ORDER BY sort_order ASC, id ASC"
-    ).fetchall()
-    return [dict(r) for r in rows]
+    return fetch_rows(conn, content_type, published_only=published_only)
 
 
 def _coerce(spec: dict, data: dict) -> dict:
-    """Validate field names against the whitelist and coerce ints/bool."""
+    """Validate field names/types against the whitelist and coerce ints/bool."""
     if not isinstance(data, dict):
         raise ValueError("data must be an object")
     allowed = set(spec["columns"])
@@ -98,31 +61,35 @@ def _coerce(spec: dict, data: dict) -> dict:
     if unknown:
         raise ValueError(f"unknown field(s) {sorted(unknown)} for {spec['table']}")
     out = dict(data)
-    for key in ("sort_order", "start_year", "end_year"):
-        if key in out and out[key] is not None:
-            value = out[key]
-            if isinstance(value, (bool, float)):
+    for key, value in out.items():
+        if value is None:
+            if key in ("start_year", "end_year"):
+                continue
+            raise ValueError(f"field '{key}' must not be null")
+        if key in ("sort_order", "start_year", "end_year"):
+            if isinstance(value, bool) or not isinstance(value, (int, str)):
                 raise ValueError(f"field '{key}' must be an integer")
             try:
                 out[key] = int(value)
             except (TypeError, ValueError):
-                raise ValueError(f"field '{key}' must be an integer")
-    if "published" in out and out["published"] is not None:
-        value = out["published"]
-        if isinstance(value, bool):
-            out["published"] = 1 if value else 0
-        elif isinstance(value, int) and value in (0, 1):
-            out["published"] = value
-        elif isinstance(value, str) and value.lower() in ("0", "1", "false", "true"):
-            out["published"] = 1 if value.lower() in ("1", "true") else 0
-        else:
-            raise ValueError("field 'published' must be a boolean or 0/1")
+                raise ValueError(f"field '{key}' must be an integer") from None
+        elif key == "published":
+            if isinstance(value, bool):
+                out["published"] = 1 if value else 0
+            elif isinstance(value, int) and value in (0, 1):
+                out["published"] = value
+            elif isinstance(value, str) and value.lower() in ("0", "1", "false", "true"):
+                out["published"] = 1 if value.lower() in ("1", "true") else 0
+            else:
+                raise ValueError("field 'published' must be a boolean or 0/1")
+        elif not isinstance(value, str):
+            raise ValueError(f"field '{key}' must be a string")
     return out
 
 
 def cv_add(content_type: str, data: dict) -> dict:
     """Insert a row. data must contain at least one editable column."""
-    spec = _spec(content_type)
+    spec = content_spec(content_type)
     table = spec["table"]
     vals = _coerce(spec, data)
     if not vals:
@@ -139,7 +106,7 @@ def cv_add(content_type: str, data: dict) -> dict:
 
 def cv_update(content_type: str, id: int, data: dict) -> dict:
     """Update an existing row by id. Missing fields are left unchanged."""
-    spec = _spec(content_type)
+    spec = content_spec(content_type)
     table = spec["table"]
     row_id = _row_id(id)
     vals = _coerce(spec, data)
@@ -150,16 +117,17 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
         f"UPDATE {table} SET {assignments}, updated_at = datetime('now') WHERE id = ?",
         (*vals.values(), row_id),
     )
-    conn.commit()
     if cur.rowcount == 0:
+        conn.rollback()
         raise ValueError(f"no row with id {row_id} in '{content_type}'")
+    conn.commit()
     row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     return dict(row)
 
 
 def cv_delete(content_type: str, id: int) -> dict:
     """Delete a row. Returns the deleted row so the caller can undo/confirm."""
-    spec = _spec(content_type)
+    spec = content_spec(content_type)
     table = spec["table"]
     row_id = _row_id(id)
     row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
