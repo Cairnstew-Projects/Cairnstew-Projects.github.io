@@ -22,6 +22,7 @@ import tempfile
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+PROFICIENCY_LEVELS = {"Beginner", "Intermediate", "Advanced"}
 
 
 def python_files() -> list[pathlib.Path]:
@@ -39,6 +40,54 @@ def check_python() -> None:
         print(f"ok python: {rel}")
 
 
+def require_field(
+    rel: pathlib.Path,
+    data: dict,
+    key: str,
+    expected: type,
+    scope: str = "front matter",
+):
+    if key not in data:
+        raise SystemExit(f"{rel}: missing {key!r} in {scope}")
+    value = data[key]
+    if (expected is bool) != isinstance(value, bool) or not isinstance(value, expected):
+        raise SystemExit(
+            f"{rel}: {key!r} in {scope} must be {expected.__name__}, got {value!r}"
+        )
+    if expected is str and not value.strip():
+        raise SystemExit(f"{rel}: {key!r} in {scope} must not be empty")
+    return value
+
+
+def check_front_matter(rel: pathlib.Path, front: dict) -> None:
+    require_field(rel, front, "title", str)
+    if rel.name == "_index.md":
+        return
+    require_field(rel, front, "weight", int)
+    require_field(rel, front, "draft", bool)
+    section = rel.parts[1] if len(rel.parts) > 2 else ""
+    if section not in {"skills", "experience"}:
+        return
+    extra = front.get("extra")
+    if not isinstance(extra, dict):
+        raise SystemExit(f"{rel}: missing [extra] table")
+    if section == "skills":
+        require_field(rel, extra, "category", str, "[extra]")
+        proficiency = require_field(rel, extra, "proficiency", str, "[extra]")
+        if proficiency not in PROFICIENCY_LEVELS:
+            raise SystemExit(
+                f"{rel}: 'proficiency' in [extra] must be one of "
+                f"{sorted(PROFICIENCY_LEVELS)}, got {proficiency!r}"
+            )
+    else:
+        require_field(rel, extra, "organization", str, "[extra]")
+        require_field(rel, extra, "start_year", int, "[extra]")
+        for key in ("end_year", "url"):
+            if key in extra:
+                expected = int if key == "end_year" else str
+                require_field(rel, extra, key, expected, "[extra]")
+
+
 def check_content() -> None:
     files = sorted((ROOT / "content").rglob("*.md"))
     if not files:
@@ -49,13 +98,14 @@ def check_content() -> None:
         if not text.startswith("+++\n"):
             raise SystemExit(f"{rel}: missing +++ front matter")
         try:
-            _, front, _ = text.split("+++\n", 2)
+            _, front_text, _ = text.split("+++\n", 2)
         except ValueError as exc:
             raise SystemExit(f"{rel}: unterminated front matter") from exc
         try:
-            tomllib.loads(front)
+            front = tomllib.loads(front_text)
         except tomllib.TOMLDecodeError as exc:
             raise SystemExit(f"{rel}: invalid TOML front matter: {exc}") from exc
+        check_front_matter(rel, front)
     print(f"ok content: {len(files)} files")
 
 
