@@ -167,6 +167,15 @@
         }
       ]
     },
+    "pr-22": {
+      "attempts": [
+        {
+          "issue": 22,
+          "at": "2026-12-25T02:37:22.211920275Z",
+          "outcome": "pending"
+        }
+      ]
+    },
     "pr-8": {
       "attempts": [
         {
@@ -406,6 +415,12 @@
       "type": "attempt",
       "fingerprint": "flow-harden",
       "at": "2026-12-25T02:35:01.682588911Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-22",
+      "issue": 22,
+      "at": "2026-12-25T02:37:22.211920275Z"
     }
   ]
 }
