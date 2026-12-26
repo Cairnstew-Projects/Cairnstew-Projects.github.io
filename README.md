@@ -11,6 +11,7 @@ Zola 0.22.1 from a pinned nixpkgs revision.
 | `templates/` | Zola templates (`base.html`, `index.html`, `section.html`, `page.html`). |
 | `content/` | Markdown content and TOML front matter for the three sections (`skills`, `experience`, `hobbies`). |
 | `schema.sql`, `seed.sql` | SQLite CV content store schema and seed rows. |
+| `cv_content.py` | Shared content-type metadata (`CONTENT_TYPES`) and SQLite helpers used by `render.py` and `mcp_server.py`. |
 | `render.py` | Renders the SQLite store into `content/<section>/<slug>.md`. |
 | `mcp_server.py` | Stdlib JSON-RPC MCP server for CV content CRUD (`cv_list`, `cv_add`, `cv_update`, `cv_delete`). |
 | `scripts/check.py` | Fast dependency-free validation of Python tools, content front matter, and the renderer. |

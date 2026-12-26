@@ -27,7 +27,8 @@ python3 render.py --db cv.db --content-dir content
    dependency-free site; preserve responsive, reduced-motion, light/dark, and
    focus-visible behaviour when making design changes.
 4. **One renderer.** `render.py` is the only SQLite → markdown path; keep
-   `schema.sql` and `seed.sql` aligned with the front-matter fields it emits.
+   `schema.sql`, `seed.sql`, and `cv_content.py` aligned with the front-matter
+   fields it emits.
 5. **Protected automation.** `.github/`, `.opencode-ci.json`, `prompts/`, and
    `opencode.json` are restored by opencode-ci before it commits; do not edit
    them to weaken checks.
