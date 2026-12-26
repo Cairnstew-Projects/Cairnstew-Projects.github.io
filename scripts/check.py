@@ -62,6 +62,12 @@ def require_field(
 def check_front_matter(rel: pathlib.Path, front: dict) -> None:
     require_field(rel, front, "title", str)
     if rel.name == "_index.md":
+        if len(rel.parts) > 2:
+            sort_by = require_field(rel, front, "sort_by", str)
+            if sort_by != "weight":
+                raise SystemExit(
+                    f"{rel}: 'sort_by' must be 'weight', got {sort_by!r}"
+                )
         return
     require_field(rel, front, "weight", int)
     require_field(rel, front, "draft", bool)
@@ -81,17 +87,23 @@ def check_front_matter(rel: pathlib.Path, front: dict) -> None:
             )
     else:
         require_field(rel, extra, "organization", str, "[extra]")
-        require_field(rel, extra, "start_year", int, "[extra]")
-        for key in ("end_year", "url"):
-            if key in extra:
-                expected = int if key == "end_year" else str
-                require_field(rel, extra, key, expected, "[extra]")
+        start_year = require_field(rel, extra, "start_year", int, "[extra]")
+        if "end_year" in extra:
+            end_year = require_field(rel, extra, "end_year", int, "[extra]")
+            if end_year < start_year:
+                raise SystemExit(
+                    f"{rel}: 'end_year' ({end_year}) in [extra] must not be "
+                    f"before 'start_year' ({start_year})"
+                )
+        if "url" in extra:
+            require_field(rel, extra, "url", str, "[extra]")
 
 
 def check_content() -> None:
     files = sorted((ROOT / "content").rglob("*.md"))
     if not files:
         raise SystemExit("no content markdown files found")
+    weights: dict[tuple[pathlib.Path, int], pathlib.Path] = {}
     for path in files:
         rel = path.relative_to(ROOT)
         text = path.read_text(encoding="utf-8")
@@ -106,6 +118,14 @@ def check_content() -> None:
         except tomllib.TOMLDecodeError as exc:
             raise SystemExit(f"{rel}: invalid TOML front matter: {exc}") from exc
         check_front_matter(rel, front)
+        if rel.name != "_index.md":
+            key = (rel.parent, front["weight"])
+            if key in weights:
+                raise SystemExit(
+                    f"{rel}: duplicate weight {key[1]} in {rel.parent.name} "
+                    f"(also used by {weights[key]})"
+                )
+            weights[key] = rel
     print(f"ok content: {len(files)} files")
 
 
