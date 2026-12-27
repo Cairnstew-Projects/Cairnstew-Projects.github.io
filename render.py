@@ -95,27 +95,8 @@ def main() -> None:
     finally:
         conn.close()
 
-    removed = 0
-    for section in CONTENT_TYPES:
-        section_dir = os.path.join(args.content_dir, section)
-        if not os.path.isdir(section_dir):
-            continue
-        for name in sorted(os.listdir(section_dir)):
-            rel = f"{section}/{name}"
-            path = os.path.join(section_dir, name)
-            if (
-                name == "_index.md"
-                or not name.endswith(".md")
-                or rel in used
-                or not os.path.isfile(path)
-            ):
-                continue
-            os.remove(path)
-            removed += 1
-            print(f"removed {rel}")
-
     print(f"\n{len(written)} content file(s) written to {args.content_dir}/"
-          f" ({len(CONTENT_TYPES)} sections, {removed} stale removed)")
+          f" ({len(CONTENT_TYPES)} sections)")
 
 
 def json_quote(v) -> str:
