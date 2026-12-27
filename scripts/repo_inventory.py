@@ -46,7 +46,7 @@ def get_json(url: str) -> object:
 
 def one_line(value: object) -> str:
     """Collapse untrusted external text to a single line with normalized whitespace."""
-    return re.sub(r"\s+", " ", str(value)).strip()
+    return re.sub(r"[\s\x00-\x1f\x7f-\x9f]+", " ", str(value)).strip()
 
 
 def fetch_readme(full_name: str, max_chars: int) -> str:
