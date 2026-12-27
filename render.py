@@ -28,9 +28,7 @@ import os
 import re
 import unicodedata
 
-from cv_content import CONTENT_TYPES, DEFAULT_SCHEMA_PATH, fetch_rows, open_db
-
-SCHEMA_DEFAULT = DEFAULT_SCHEMA_PATH
+from cv_content import CONTENT_TYPES, content_spec, fetch_rows, open_db
 
 
 def slugify(text: str) -> str:
@@ -42,7 +40,7 @@ def slugify(text: str) -> str:
 
 def render_row(section: str, row: dict, used: set[str]) -> tuple[str, str]:
     """Build (filename, content) for one row. `used` tracks emitted filenames."""
-    spec = CONTENT_TYPES[section]
+    spec = content_spec(section)
     title = row[spec["title"]]
     base = slugify(title)
     slug = base
@@ -81,7 +79,7 @@ def main() -> None:
     if not os.path.isfile(args.db):
         parser.error(f"--db does not exist: {args.db}")
 
-    conn = open_db(args.db, args.schema or SCHEMA_DEFAULT)
+    conn = open_db(args.db, args.schema)
     try:
         used: set[str] = set()
         written: list[str] = []
@@ -97,8 +95,27 @@ def main() -> None:
     finally:
         conn.close()
 
+    removed = 0
+    for section in CONTENT_TYPES:
+        section_dir = os.path.join(args.content_dir, section)
+        if not os.path.isdir(section_dir):
+            continue
+        for name in sorted(os.listdir(section_dir)):
+            rel = f"{section}/{name}"
+            path = os.path.join(section_dir, name)
+            if (
+                name == "_index.md"
+                or not name.endswith(".md")
+                or rel in used
+                or not os.path.isfile(path)
+            ):
+                continue
+            os.remove(path)
+            removed += 1
+            print(f"removed {rel}")
+
     print(f"\n{len(written)} content file(s) written to {args.content_dir}/"
-          f" ({len(CONTENT_TYPES)} sections)")
+          f" ({len(CONTENT_TYPES)} sections, {removed} stale removed)")
 
 
 def json_quote(v) -> str:

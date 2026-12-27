@@ -5,7 +5,7 @@ Mirrors the hand-rolled JSON-RPC 2.0 stdio transport of the goals MCP server:
   - protocol loop (initialize / tools/list / tools/call dispatch):
       modules/home/goals/mcp_server.py:1518-1567
   - stdio line loop:                     modules/home/goals/mcp_server.py:1599-1609
-  - init_db applying schema.sql:         modules/home/goals/mcp_server.py:23-34
+  - schema init via cv_content.open_db:  modules/home/goals/mcp_server.py:23-34
   - send helper:                         modules/home/goals/mcp_server.py:1512-1516
   - argparse main:                       modules/home/goals/mcp_server.py:1570-1583
 
@@ -24,18 +24,11 @@ import json
 import sqlite3
 import sys
 
-from cv_content import DEFAULT_SCHEMA_PATH, content_spec, fetch_rows, open_db
+from cv_content import content_spec, fetch_rows, open_db
 
-SCHEMA_PATH = DEFAULT_SCHEMA_PATH
 MAX_MESSAGE_CHARS = 1_000_000
 
 conn: sqlite3.Connection | None = None
-
-
-def init_db(db_path: str, schema_path: str | None = None) -> sqlite3.Connection:
-    """Open (creating if needed) the DB and apply schema.sql. Mirrors the goals
-    server's init_db (modules/home/goals/mcp_server.py:23-34)."""
-    return open_db(db_path, schema_path or SCHEMA_PATH)
 
 
 # ── Tool implementations (thin CRUD, no gates) ────────────────────────────────
@@ -298,7 +291,7 @@ def main() -> None:
     parser.add_argument("--schema", default=None, help="Path to schema.sql (defaults to sibling of this script)")
     args = parser.parse_args()
 
-    conn = init_db(args.db, schema_path=args.schema)
+    conn = open_db(args.db, schema_path=args.schema)
     try:
         # stdio line loop — mirrors goals main() (modules/home/goals/mcp_server.py:1599-1609)
         while True:
@@ -315,6 +308,9 @@ def main() -> None:
                 msg = json.loads(line)
             except json.JSONDecodeError as e:
                 send(_error(None, -32700, f"Parse error: {e.msg}"))
+                continue
+            except RecursionError:
+                send(_error(None, -32700, "Parse error: input nested too deeply"))
                 continue
             resp = handle_request(msg)
             if resp is not None:
