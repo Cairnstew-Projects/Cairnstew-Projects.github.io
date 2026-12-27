@@ -450,7 +450,7 @@
       .hero h1 { background: none; color: #111; }
       .level .bar > span, .timeline > li::before { background: #111; }
       a { color: #111; }
-      a[href]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; }
+      .prose a[href^="http"]::after, a.external[href]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; }
     }
   </style>
 </head>
