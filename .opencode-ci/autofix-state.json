@@ -1,6 +1,15 @@
 {
   "v": 1,
   "fingerprints": {
+    "87b151c26e234544": {
+      "attempts": [
+        {
+          "issue": 29,
+          "at": "2026-12-28T14:43:13.729450608Z",
+          "outcome": "pending"
+        }
+      ]
+    },
     "d5bb915d8d05431d": {
       "attempts": [
         {
@@ -652,6 +661,12 @@
       "at": "2026-12-28T02:17:58.476250978Z",
       "sha": "9ec3a1d6cc00562885257cecb3766ecb532e1e57",
       "ci": "green"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "87b151c26e234544",
+      "issue": 29,
+      "at": "2026-12-28T14:43:13.729450608Z"
     }
   ]
 }
