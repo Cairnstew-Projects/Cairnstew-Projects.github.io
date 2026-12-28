@@ -8,7 +8,6 @@ draft = false
 organization = "Tres Reynas at Nutty Brown LLC"
 start_year = 2024
 end_year = 2025
-url = "https://tresreynasatnuttybrown.com"
 +++
 Built a property-based web application in Django that integrates historical records with GIS tools to support municipal research.
 

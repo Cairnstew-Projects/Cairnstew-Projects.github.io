@@ -45,7 +45,7 @@ INSERT INTO experience (role, organization, start_year, end_year, description, u
 - Designed and managed a MongoDB database for efficient property-record storage and retrieval
 - Automated data-processing workflows in Python, improving research efficiency and data accessibility
 - Research-backed data insights on ownership and development histories, working directly with the CEO',
-   'https://tresreynasatnuttybrown.com', 1, 1),
+   '', 1, 1),
   ('Nix ecosystem tooling (open source author)', 'Independent / open source', 2023, NULL,
    'Author of public Nix tooling that powers a personal multi-host fleet:
 
