@@ -9,6 +9,11 @@
           "outcome": "merged",
           "sha": "dbee99d4fcb4c070e190e814cd51b311164e98e9",
           "ci": "green"
+        },
+        {
+          "issue": 31,
+          "at": "2026-12-28T14:55:45.996226342Z",
+          "outcome": "pending"
         }
       ]
     },
@@ -677,6 +682,12 @@
       "at": "2026-12-28T14:47:22.105643182Z",
       "sha": "dbee99d4fcb4c070e190e814cd51b311164e98e9",
       "ci": "green"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "87b151c26e234544",
+      "issue": 31,
+      "at": "2026-12-28T14:55:45.996226342Z"
     }
   ]
 }
