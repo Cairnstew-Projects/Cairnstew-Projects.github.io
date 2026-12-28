@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% import "_macros.html" as icons %}
 
 {% block title %}{{ page.title }} · {{ config.title }}{% endblock title %}
-{% block description %}{% if page.description %}{{ page.description }}{% else %}{{ config.description }}{% endif %}{% endblock description %}
+{% block description %}{% if page.description %}{{ page.description }}{% elif page.content is defined and page.content | trim | length > 0 %}{{ icons::meta_description(value=page.content) }}{% else %}{{ config.description }}{% endif %}{% endblock description %}
 {% block canonical_url %}{{ page.permalink }}{% endblock canonical_url %}
 {% block og_type %}article{% endblock og_type %}
 {% block og_title %}{{ page.title }} · {{ config.title }}{% endblock og_title %}
-{% block og_description %}{% if page.description %}{{ page.description }}{% else %}{{ config.description }}{% endif %}{% endblock og_description %}
+{% block og_description %}{% if page.description %}{{ page.description }}{% elif page.content is defined and page.content | trim | length > 0 %}{{ icons::meta_description(value=page.content) }}{% else %}{{ config.description }}{% endif %}{% endblock og_description %}
 {% block og_url %}{{ page.permalink }}{% endblock og_url %}
 
 {% block content %}

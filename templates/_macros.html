@@ -1,3 +1,7 @@
+{% macro meta_description(value) -%}
+  {{ value | striptags | replace(from="&lt;", to="<") | replace(from="&gt;", to=">") | replace(from="&quot;", to='"') | replace(from="&#39;", to="'") | replace(from="&amp;", to="&") | replace(from="
+", to=" ") | trim | truncate(length=160) }}
+{%- endmacro %}
 {% macro hobby_icon(title) -%}
   {%- set lt = title | lower -%}
   {%- if "minecraft" in lt -%}
