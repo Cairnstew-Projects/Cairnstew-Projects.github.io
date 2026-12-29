@@ -22,7 +22,10 @@ import tempfile
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PROFICIENCY_LEVELS = {"Beginner", "Intermediate", "Advanced"}
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from cv_content import CONTENT_TYPES, validate_values  # noqa: E402
 
 
 def python_files() -> list[pathlib.Path]:
@@ -72,31 +75,24 @@ def check_front_matter(rel: pathlib.Path, front: dict) -> None:
     require_field(rel, front, "weight", int)
     require_field(rel, front, "draft", bool)
     section = rel.parts[1] if len(rel.parts) > 2 else ""
-    if section not in {"skills", "experience"}:
+    if section not in CONTENT_TYPES:
+        return
+    spec = CONTENT_TYPES[section]
+    if not spec["extra"]:
         return
     extra = front.get("extra")
     if not isinstance(extra, dict):
         raise SystemExit(f"{rel}: missing [extra] table")
-    if section == "skills":
-        require_field(rel, extra, "category", str, "[extra]")
-        proficiency = require_field(rel, extra, "proficiency", str, "[extra]")
-        if proficiency not in PROFICIENCY_LEVELS:
-            raise SystemExit(
-                f"{rel}: 'proficiency' in [extra] must be one of "
-                f"{sorted(PROFICIENCY_LEVELS)}, got {proficiency!r}"
-            )
-    else:
-        require_field(rel, extra, "organization", str, "[extra]")
-        start_year = require_field(rel, extra, "start_year", int, "[extra]")
-        if "end_year" in extra:
-            end_year = require_field(rel, extra, "end_year", int, "[extra]")
-            if end_year < start_year:
-                raise SystemExit(
-                    f"{rel}: 'end_year' ({end_year}) in [extra] must not be "
-                    f"before 'start_year' ({start_year})"
-                )
-        if "url" in extra:
-            require_field(rel, extra, "url", str, "[extra]")
+    optional = set(spec.get("optional_extra", ()))
+    for key in spec["extra"]:
+        if key in optional and key not in extra:
+            continue
+        expected = int if key in ("start_year", "end_year") else str
+        require_field(rel, extra, key, expected, "[extra]")
+    try:
+        validate_values(section, extra)
+    except ValueError as exc:
+        raise SystemExit(f"{rel}: {exc} in [extra]") from exc
 
 
 def check_content() -> None:

@@ -2,6 +2,10 @@
 /result
 /result-*
 
+# Local Zola output and SQLite CV store
+/public/
+/cv.db
+
 # Python
 __pycache__/
 *.py[cod]

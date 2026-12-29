@@ -27,6 +27,22 @@ MAX_README_CHARS = 20_000
 MAX_JSON_BYTES = 10 * 1024 * 1024
 
 
+class _StripAuthOnCrossHostRedirect(urllib.request.HTTPRedirectHandler):
+    """Never forward the GitHub token if the API redirects off-origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            old = urllib.parse.urlsplit(req.full_url)
+            target = urllib.parse.urlsplit(new.full_url)
+            if (old.scheme, old.netloc) != (target.scheme, target.netloc):
+                new.remove_header("Authorization")
+        return new
+
+
+_OPENER = urllib.request.build_opener(_StripAuthOnCrossHostRedirect())
+
+
 def headers(accept: str = "application/vnd.github+json") -> dict[str, str]:
     out = {"Accept": accept, "User-Agent": "Cairnstew-Projects.github.io-repo-inventory/1.0"}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
@@ -35,9 +51,15 @@ def headers(accept: str = "application/vnd.github+json") -> dict[str, str]:
     return out
 
 
+def _api_request(url: str, accept: str = "application/vnd.github+json") -> urllib.request.Request:
+    if not url.startswith(f"{API}/"):
+        raise ValueError(f"refusing to send GitHub credentials to non-API URL: {url}")
+    return urllib.request.Request(url, headers=headers(accept))
+
+
 def get_json(url: str) -> object:
-    request = urllib.request.Request(url, headers=headers())
-    with urllib.request.urlopen(request, timeout=20) as response:
+    request = _api_request(url)
+    with _OPENER.open(request, timeout=20) as response:
         raw = response.read(MAX_JSON_BYTES + 1)
     if len(raw) > MAX_JSON_BYTES:
         raise ValueError("GitHub API response exceeded size limit")
@@ -53,12 +75,12 @@ def fetch_readme(full_name: str, max_chars: int) -> str:
     if max_chars <= 0:
         return ""
     quoted = urllib.parse.quote(full_name, safe="/")
-    request = urllib.request.Request(
+    request = _api_request(
         f"{API}/repos/{quoted}/readme",
-        headers=headers("application/vnd.github.raw"),
+        "application/vnd.github.raw",
     )
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with _OPENER.open(request, timeout=20) as response:
             raw = response.read(max_chars * 4).decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
@@ -78,8 +100,8 @@ def list_repos(owner: str) -> list[dict]:
         data = get_json(
             f"{API}/users/{quoted_owner}/repos?type=owner&per_page=100&page={page}&sort=pushed"
         )
-        if not isinstance(data, list):
-            raise SystemExit("unexpected GitHub API response")
+        if not isinstance(data, list) or not all(isinstance(repo, dict) for repo in data):
+            raise SystemExit("unexpected GitHub API response: expected repository objects")
         repos.extend(data)
         if len(data) < 100:
             break
