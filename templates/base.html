@@ -464,7 +464,6 @@
       function syncButton(btn) {
         var isDark = root.classList.contains("dark");
         var label = isDark ? "Switch to light theme" : "Switch to dark theme";
-        btn.setAttribute("aria-pressed", String(isDark));
         btn.setAttribute("aria-label", label);
         btn.setAttribute("title", label);
       }
