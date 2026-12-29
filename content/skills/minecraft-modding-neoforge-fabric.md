@@ -7,4 +7,4 @@ draft = false
 category = "Game Development"
 proficiency = "Intermediate"
 +++
-Minecraft mod development (tutorialmod, ProceduralDynamicTrees) and large-scale packwiz modpack administration for custom dedicated servers.
+Minecraft mod development (tutorialmod, ProceduralDynamicTrees) and large-scale packwiz modpack administration (nixos-minecraft-modpacks, including the ~250-mod NeoForge 1.21.1 AllTheTech pack) for custom dedicated servers.
