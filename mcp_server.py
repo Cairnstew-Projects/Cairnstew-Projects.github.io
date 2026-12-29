@@ -24,7 +24,14 @@ import json
 import sqlite3
 import sys
 
-from cv_content import content_spec, fetch_rows, open_db
+from cv_content import (
+    INT_FIELDS,
+    NULLABLE_INT_FIELDS,
+    content_spec,
+    fetch_rows,
+    open_db,
+    validate_values,
+)
 
 MAX_MESSAGE_CHARS = 1_000_000
 
@@ -56,16 +63,18 @@ def _coerce(spec: dict, data: dict) -> dict:
     out = dict(data)
     for key, value in out.items():
         if value is None:
-            if key in ("start_year", "end_year"):
+            if key in NULLABLE_INT_FIELDS:
                 continue
             raise ValueError(f"field '{key}' must not be null")
-        if key in ("sort_order", "start_year", "end_year"):
+        if key in INT_FIELDS:
             if isinstance(value, bool) or not isinstance(value, (int, str)):
                 raise ValueError(f"field '{key}' must be an integer")
             try:
                 out[key] = int(value)
             except (TypeError, ValueError):
                 raise ValueError(f"field '{key}' must be an integer") from None
+            if not -(2**63) <= out[key] < 2**63:
+                raise ValueError(f"field '{key}' is out of 64-bit integer range")
         elif key == "published":
             if isinstance(value, bool):
                 out["published"] = 1 if value else 0
@@ -87,6 +96,7 @@ def cv_add(content_type: str, data: dict) -> dict:
     vals = _coerce(spec, data)
     if not vals:
         raise ValueError("cv_add requires at least one field in data")
+    validate_values(content_type, vals)
     cols = ", ".join(vals)
     marks = ", ".join("?" for _ in vals)
     cur = conn.execute(
@@ -105,6 +115,18 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
     vals = _coerce(spec, data)
     if not vals:
         raise ValueError("cv_update requires at least one field in data")
+    validate_values(content_type, vals)
+    existing = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
+    if existing is None:
+        raise ValueError(f"no row with id {row_id} in '{content_type}'")
+    if content_type == "experience" and ("start_year" in vals or "end_year" in vals):
+        validate_values(
+            content_type,
+            {
+                "start_year": vals.get("start_year", existing["start_year"]),
+                "end_year": vals.get("end_year", existing["end_year"]),
+            },
+        )
     assignments = ", ".join(f"{col} = ?" for col in vals)
     cur = conn.execute(
         f"UPDATE {table} SET {assignments}, updated_at = datetime('now') WHERE id = ?",
@@ -311,6 +333,9 @@ def main() -> None:
                 continue
             except RecursionError:
                 send(_error(None, -32700, "Parse error: input nested too deeply"))
+                continue
+            except ValueError as e:
+                send(_error(None, -32700, f"Parse error: {e}"))
                 continue
             resp = handle_request(msg)
             if resp is not None:

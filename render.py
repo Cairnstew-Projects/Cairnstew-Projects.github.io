@@ -28,7 +28,7 @@ import os
 import re
 import unicodedata
 
-from cv_content import CONTENT_TYPES, content_spec, fetch_rows, open_db
+from cv_content import CONTENT_TYPES, content_spec, fetch_rows, open_db, validate_values
 
 
 def slugify(text: str) -> str:
@@ -41,6 +41,7 @@ def slugify(text: str) -> str:
 def render_row(section: str, row: dict, used: set[str]) -> tuple[str, str]:
     """Build (filename, content) for one row. `used` tracks emitted filenames."""
     spec = content_spec(section)
+    validate_values(section, row)
     title = row[spec["title"]]
     base = slugify(title)
     slug = base

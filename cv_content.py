@@ -11,6 +11,10 @@ import sqlite3
 
 DEFAULT_SCHEMA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
 
+PROFICIENCY_LEVELS = frozenset({"Beginner", "Intermediate", "Advanced"})
+INT_FIELDS = frozenset({"sort_order", "start_year", "end_year"})
+NULLABLE_INT_FIELDS = frozenset({"start_year", "end_year"})
+
 CONTENT_TYPES = {
     "skills": {
         "table": "skills",
@@ -23,6 +27,7 @@ CONTENT_TYPES = {
         "table": "experience",
         "title": "role",
         "extra": ["organization", "start_year", "end_year", "url"],
+        "optional_extra": ["end_year", "url"],
         "body": "description",
         "columns": [
             "role",
@@ -54,6 +59,32 @@ def content_spec(content_type: str) -> dict:
             f"(expected {'|'.join(CONTENT_TYPES)})"
         )
     return spec
+
+
+def validate_values(content_type: str, values: dict) -> None:
+    """Validate cross-field values for a content type."""
+    content_spec(content_type)
+    if content_type == "skills" and "proficiency" in values:
+        proficiency = values["proficiency"]
+        if not isinstance(proficiency, str) or proficiency not in PROFICIENCY_LEVELS:
+            raise ValueError(
+                f"proficiency must be one of {sorted(PROFICIENCY_LEVELS)}, got {proficiency!r}"
+            )
+    elif content_type == "experience":
+        years = {}
+        for key in ("start_year", "end_year"):
+            value = values.get(key)
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, int)
+            ):
+                raise ValueError(f"field '{key}' must be an integer")
+            years[key] = value
+        start_year = years["start_year"]
+        end_year = years["end_year"]
+        if start_year is not None and end_year is not None and end_year < start_year:
+            raise ValueError(
+                f"end_year ({end_year}) must not be before start_year ({start_year})"
+            )
 
 
 def open_db(db_path: str, schema_path: str | None = None) -> sqlite3.Connection:
