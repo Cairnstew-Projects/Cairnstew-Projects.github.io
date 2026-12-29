@@ -453,6 +453,44 @@
       .prose a[href^="http"]::after, a.external[href]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; }
     }
   </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var key = "cv-theme";
+      function set(mode) {
+        root.classList.toggle("dark", mode === "dark");
+        root.classList.toggle("light", mode === "light");
+      }
+      function syncButton(btn) {
+        var isDark = root.classList.contains("dark");
+        var label = isDark ? "Switch to light theme" : "Switch to dark theme";
+        btn.setAttribute("aria-pressed", String(isDark));
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+      }
+      function bindToggle() {
+        var btn = document.getElementById("theme-toggle");
+        if (!btn) return;
+        syncButton(btn);
+        btn.addEventListener("click", function () {
+          var next = root.classList.contains("dark") ? "light" : "dark";
+          set(next);
+          syncButton(btn);
+          try { localStorage.setItem(key, next); } catch (e) {}
+        });
+      }
+      var saved = null;
+      try { saved = localStorage.getItem(key); } catch (e) {}
+      if (saved !== "dark" && saved !== "light") saved = null;
+      var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      set(saved || (prefersDark ? "dark" : "light"));
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bindToggle);
+      } else {
+        bindToggle();
+      }
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -486,28 +524,6 @@
     <p style="margin: 0.6em 0 0; opacity: 0.75;">Built with Zola on NixOS · content managed from a SQLite-backed CV store</p>
   </footer>
 
-  <script>
-    (function () {
-      var root = document.documentElement;
-      var key = "cv-theme";
-      function set(mode) {
-        root.classList.toggle("dark", mode === "dark");
-        root.classList.toggle("light", mode === "light");
-      }
-      var saved = null;
-      try { saved = localStorage.getItem(key); } catch (e) {}
-      var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      set(saved || (prefersDark ? "dark" : "light"));
-      var btn = document.getElementById("theme-toggle");
-      if (btn) {
-        btn.addEventListener("click", function () {
-          var next = root.classList.contains("dark") ? "light" : "dark";
-          set(next);
-          try { localStorage.setItem(key, next); } catch (e) {}
-        });
-      }
-    })();
-  </script>
   {% block scripts %}{% endblock scripts %}
 </body>
 </html>
