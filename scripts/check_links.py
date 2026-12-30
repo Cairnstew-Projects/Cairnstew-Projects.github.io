@@ -43,7 +43,7 @@ def check_url(url: str, timeout: float) -> tuple[str, bool, str]:
             return url, True, f"HTTP {response.status}"
     except urllib.error.HTTPError as exc:
         return url, False, f"HTTP {exc.code}"
-    except (OSError, http.client.HTTPException, ValueError) as exc:
+    except (OSError, http.client.HTTPException, ValueError, OverflowError) as exc:
         return url, False, str(exc)
 
 
