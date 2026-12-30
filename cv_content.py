@@ -11,7 +11,7 @@ import sqlite3
 
 DEFAULT_SCHEMA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
 
-PROFICIENCY_LEVELS = frozenset({"Beginner", "Intermediate", "Advanced"})
+PROFICIENCY_LEVELS = frozenset({"", "Beginner", "Intermediate", "Advanced"})
 INT_FIELDS = frozenset({"sort_order", "start_year", "end_year"})
 NULLABLE_INT_FIELDS = frozenset({"start_year", "end_year"})
 
@@ -20,6 +20,7 @@ CONTENT_TYPES = {
         "table": "skills",
         "title": "name",
         "extra": ["category", "proficiency"],
+        "optional_extra": ["proficiency"],
         "body": "description",
         "columns": ["name", "category", "proficiency", "description", "sort_order", "published"],
     },

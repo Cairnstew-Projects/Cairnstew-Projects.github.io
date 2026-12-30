@@ -5,7 +5,7 @@
 
 base_url = "https://Cairnstew-Projects.github.io"
 title = "Sean Cairns"
-description = "Portfolio and CV of Sean Cairns — NixOS systems engineer, open-source author, and Big Data postgraduate."
+description = "CV and portfolio of Sean Cairns — early-career Platform and MLOps Engineer working on declarative infrastructure, CI/CD, observability and Python ML pipelines."
 author = "Sean Cairns"
 default_language = "en"
 build_search_index = false
@@ -13,9 +13,10 @@ build_search_index = false
 # No theme: templates live in templates/.
 
 [extra]
-role = "Data Analyst · NixOS Systems Engineer · Open-Source Author"
-tagline = "I turn data into decisions and infrastructure into code — Power BI dashboards, Django research apps, and declarative NixOS fleets."
+role = "Platform & MLOps Engineer (early career)"
+tagline = "Infrastructure as code, CI/CD, observability and Python ML pipelines — a personal NixOS fleet and published tooling in Python, Nix and Go, built with AI coding agents under my own design and review."
 github = "https://github.com/Cairnstew"
 linkedin = "https://www.linkedin.com/in/seanstrcairns/"
 location = "Glasgow, Scotland"
+work_authorisation = "UK and US citizen · no visa sponsorship needed for UK roles"
 open_to_work = true

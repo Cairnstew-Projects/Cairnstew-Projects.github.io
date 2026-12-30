@@ -33,10 +33,12 @@
             {% if page.extra is defined and page.extra.category == cat %}
               <article class="card">
                 <h3><a href="{{ page.permalink }}">{{ page.title }}</a></h3>
-                <div class="level" data-proficiency="{{ page.extra.proficiency | default(value='') }}">
-                  <span>{{ page.extra.proficiency | default(value="") }}</span>
-                  <div class="bar"><span></span></div>
-                </div>
+                {% if page.extra is defined and page.extra.proficiency %}
+                  <div class="level" data-proficiency="{{ page.extra.proficiency }}">
+                    <span>{{ page.extra.proficiency }}</span>
+                    <div class="bar"><span></span></div>
+                  </div>
+                {% endif %}
                 {% if page.content is defined and page.content | trim | length > 0 %}
                   <p class="desc">{{ page.content | striptags }}</p>
                 {% endif %}

@@ -18,8 +18,11 @@
           {{ config.extra.location }}
         </span>
       {% endif %}
+      {% if config.extra.work_authorisation %}
+        <span>{{ config.extra.work_authorisation }}</span>
+      {% endif %}
       {% if config.extra.open_to_work %}
-        <span class="pill">Open to remote opportunities</span>
+        <span class="pill">Open to Platform &amp; MLOps roles</span>
       {% endif %}
     </div>
 
@@ -67,10 +70,12 @@
           {% if page.extra is defined and page.extra.category %}
             <span class="pill">{{ page.extra.category }}</span>
           {% endif %}
-          <div class="level" data-proficiency="{{ page.extra.proficiency | default(value='') }}">
-            <span>{{ page.extra.proficiency | default(value="") }}</span>
-            <div class="bar"><span></span></div>
-          </div>
+          {% if page.extra is defined and page.extra.proficiency %}
+            <div class="level" data-proficiency="{{ page.extra.proficiency }}">
+              <span>{{ page.extra.proficiency }}</span>
+              <div class="bar"><span></span></div>
+            </div>
+          {% endif %}
         </article>
       {% endfor %}
     </div>

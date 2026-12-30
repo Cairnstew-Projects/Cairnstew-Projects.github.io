@@ -5,85 +5,108 @@
 -- schema), or run mcp_server.py once then render.py against this file.
 --
 -- Everything here is published = 1 (live site content).
--- Facts grounded in Sean's own resumes / AWS certificates; anything personal
--- (phone, email, tax/transcript data, third-party references) is deliberately
--- NOT in this file.
+-- Aligned with the targeted MLOps / Platform Engineering CV: skills are
+-- grouped by role area with no self-assessed proficiency levels; experience
+-- covers projects, work history and education. Anything personal (phone,
+-- email, tax/transcript data, third-party references) is deliberately NOT
+-- in this file.
 
 INSERT INTO skills (name, category, proficiency, description, sort_order, published) VALUES
-  ('Nix / NixOS', 'Systems', 'Advanced',
-   'Long-standing personal NixOS configuration ([Cairnstew/nixos-config](https://github.com/Cairnstew/nixos-config)) — a multi-host fleet (laptop, desktop, server, WSL) built on flake-parts and nixos-unified, with Home Manager and agenix secrets. Also several published Nix tooling repos: agenix-manager, tailscale-manager, dscnix, nixos-projectzomboid-servers, nixos-minecraft-modpacks, my-flake-templates, compose2nix-flake, uup-converter.',
+  ('Linux & Nix/NixOS', 'Platform', '',
+   'Seven-host declarative NixOS fleet (x86_64, ARM64, GCP IPv6 gateway) built with flake-parts and nixos-unified, with Home Manager, 70 agenix-encrypted secrets, restic backups and memory-pressure hardening.',
    1, 1),
-  ('NixOS module & tooling development', 'Systems', 'Advanced',
-   'Author of published NixOS modules and tools: agenix-manager (declarative agenix secret management — NixOS module + TUI CLI), tailscale-manager (NixOS module + CLI managing Tailscale auth keys via Terraform), dscnix (Nix → DSC tooling), and nixos-projectzomboid-servers (declarative Project Zomboid dedicated servers + modpack catalogue).',
+  ('OpenTofu / Terraform', 'Platform', '',
+   'python-tofu: typed Pydantic DSL rendering deterministic HCL for around 20 GCP resource types; tailscale-manager wraps the Tailscale Terraform provider; AWS Terraform in group coursework.',
    2, 1),
-  ('Linux administration & self-hosted infrastructure', 'Systems', 'Advanced',
-   'Runs a private NixOS fleet: laptops, a desktop workstation, a headless server, and WSL instances. Self-hosted services include declarative Minecraft / Satisfactory / Project Zomboid game servers (nixos-minecraft-modpacks, nixos-projectzomboid-servers), packwiz modpack pipelines, Tailscale networking, and CI deployments via GitHub Actions.',
+  ('Docker', 'Platform', '',
+   'NixOS Docker daemon configuration and OCI container stacks (Ollama, Future AGI, ComfyUI); compose2nix-flake; Jenkins/Docker build pipeline in group coursework.',
    3, 1),
-  ('Python', 'Programming', 'Intermediate',
-   'Used professionally for data work (Pandas) and web apps (Django) at an Austin research firm, and in published projects: python-tofu (typed Python DSL/CLI for GCP infrastructure with OpenTofu), uup-builder (Windows ISO tooling), uup-dump-api-py, kraken-python, x-python-api, comfyscripting, nixos-deploy-tool, overwatch_voice_lines, video-processing, and the SQLite-backed MCP tooling behind this site.',
+  ('GitHub Actions & CI/CD', 'Platform', '',
+   'Single required gate covering formatting, workflow linting, evaluation of all hosts and Nix test suites (6,241 runs on nixos-config); author of opencode-ci, rolled out to 8 repositories.',
    4, 1),
-  ('Data science & machine learning', 'Data', 'Intermediate',
-   'MSc Big Data Technologies coursework plus AWS Skill Builder courses (Fundamentals of Machine Learning and AI; Exploring AI Use Cases and Applications). Hands-on analytics: applied AI/ML coursework, the MyPossibilities capstone, sports analytics (sports-ml), ML dataset pipelines (video-processing, overwatch_voice_lines), a local Ollama/Qwen NixOS agent (nixos-manager), and a trading-bot framework with RL pipeline (kraken-trading-bot).',
+  ('Tailscale & secrets (agenix)', 'Platform', '',
+   'Declarative Tailscale networking, auth-key and ACL management via tailscale-manager, data-plane watchdog and MSS clamping; 70 agenix secrets managed via agenix-manager (NixOS module + TUI).',
    5, 1),
-  ('Data visualization (Power BI & Tableau)', 'Data', 'Intermediate',
-   'Built an interactive Power BI dashboard for the MyPossibilities capstone and automated Tableau reports and dashboards for the Dripping Springs Art League — membership trends, engagement patterns, and social media impact.',
+  ('Prometheus', 'Observability', '',
+   'Node-exporter on fleet hosts, Prometheus collector scraping over Tailscale, restic backup exporter, and CPU/GPU power telemetry.',
    6, 1),
-  ('SQL & databases (SQL, MongoDB)', 'Data', 'Intermediate',
-   'Designed and managed a MongoDB database for property records at Tres Reynas, and used SQL with Pandas for data cleaning and transformation in capstone and volunteer analytics work.',
+  ('Grafana', 'Observability', '',
+   'Provisioned Prometheus datasource behind Caddy at /grafana with theme-aware dashboard settings.',
    7, 1),
-  ('CI/CD & developer tooling', 'Programming', 'Intermediate',
-   'GitHub Actions pipelines (Nix builds, GitHub Pages deployments, flake checks), flake-parts development shells, packwiz modpack tooling pipelines, reproducible dev environments for VS Code, Jupyter, Ollama, and Docker, and a Jenkins/SonarQube CI pipeline on Terraform-provisioned AWS EC2 (Group_4_Coursework_1).',
+  ('Python & PyTorch', 'ML and data', '',
+   'PyTorch Dense, CNN and LSTM time-series forecasting (ticker-ml); Python CLIs and libraries including tickerkit, ticker-news-signals, researcher-python, paper-handler, python-tofu and spotify-toolkit.',
    8, 1),
-  ('Minecraft modding (NeoForge / Fabric)', 'Game Development', 'Intermediate',
-   'Minecraft mod development (tutorialmod, ProceduralDynamicTrees) and large-scale packwiz modpack administration (nixos-minecraft-modpacks, including the ~250-mod NeoForge 1.21.1 AllTheTech pack) for custom dedicated servers.',
-   9, 1);
+  ('Walk-forward evaluation', 'ML and data', '',
+   'Purged chronological splits, per-fold scaling, comparison against naive and statistical baselines, and bootstrap confidence intervals; documented negative results on hourly BTC prices alongside positive volatility results.',
+   9, 1),
+  ('Self-hosted LLM serving (Ollama, llama-swap)', 'ML and data', '',
+   'Pinned Ollama OCI container with GPU passthrough and llama-swap gateway (OpenAI/Anthropic endpoints, on-demand model loading and idle unload); Future AGI embedding serving container.',
+   10, 1),
+  ('SQL & MongoDB', 'ML and data', '',
+   'MongoDB data model with geographic boundaries in a Django application at Tres Reynas; SQLite-backed CV store; BigQuery SQL coursework.',
+   11, 1),
+  ('GCP', 'Cloud', '',
+   'IPv6-only e2-micro NixOS recovery gateway; typed OpenTofu IaC for around 20 GCP resource types; Compute Engine, App Engine, Cloud Storage, IAP and BigQuery coursework.',
+   12, 1),
+  ('Kubernetes (minikube)', 'Coursework exposure', '',
+   'Group DevOps coursework: Ansible playbooks installing kubectl/minikube and deploying a Docker image, with service creation and scaling.',
+   13, 1),
+  ('Ansible', 'Coursework exposure', '',
+   'Provisioning and Kubernetes deployment playbooks in SE DevOps Coursework 2.',
+   14, 1),
+  ('Jenkins', 'Coursework exposure', '',
+   'Declarative Jenkinsfile building, testing and publishing a Docker image in group DevOps coursework.',
+   15, 1),
+  ('Spark & BigQuery ML', 'Coursework exposure', '',
+   'Big Data Platforms labs with PySpark/Databricks, Spark Streaming and MLlib; Big Data Landscape BigQuery and BQML labs.',
+   16, 1);
 
 INSERT INTO experience (role, organization, start_year, end_year, description, url, sort_order, published) VALUES
-  ('Data Analyst & Research Intern', 'Tres Reynas at Nutty Brown LLC', 2024, 2025,
-   'Built a property-based web application in Django that integrates historical records with GIS tools to support municipal research.
+  ('NixOS platform', 'Personal infrastructure', 2025, NULL,
+   'Manage 7 host configurations, including x86_64, ARM64 and a GCP gateway, from one declarative repository with 70 encrypted secrets.
 
-- Designed and managed a MongoDB database for efficient property-record storage and retrieval
-- Automated data-processing workflows in Python, improving research efficiency and data accessibility
-- Research-backed data insights on ownership and development histories, working directly with the CEO',
-   '', 1, 1),
-  ('Nix ecosystem tooling (open source author)', 'Independent / open source', 2023, NULL,
-   'Author of public Nix tooling that powers a personal multi-host fleet:
-
-- agenix-manager — declarative agenix secret management (NixOS module + TUI)
-- tailscale-manager — Tailscale auth-key management (NixOS module + CLI)
-- dscnix — Nix to DSC translation
-- nixos-projectzomboid-servers — declarative Project Zomboid dedicated servers for NixOS, plus a modpack catalogue
-- nixos-minecraft-modpacks — packwiz modpack content and build helpers
-- nixos-deploy-tool, my-flake-templates, compose2nix-flake, uup tooling',
-   'https://github.com/Cairnstew', 2, 1),
-  ('MSc Big Data Technologies', 'Glasgow Caledonian University', 2026, 2027,
-   'Postgraduate study in big data technologies (School of Computing, Engineering & Built Environment; accredited by BCS, ACM, IEEE, QAA). Modules include Cloud Computing & Web Services, IoT, Big Data Platforms, Data Visualisation, Big Data Landscape, Software Development for Data Science, AI & Machine Learning, and Data Ethics & Research Methods — plus a 60-credit dissertation.',
-   '', 3, 1),
-  ('BSc, Business Analytics & Artificial Intelligence', 'The University of Texas at Dallas', 2020, 2025,
-   'Bachelor of Science in Business Analytics and AI: data analytics, machine learning, business intelligence, and applied statistical modelling, capped by a survey-analytics capstone project for a local non-profit.',
-   '', 4, 1),
-  ('Data Analyst Team Lead (Capstone)', 'MyPossibilities', 2024, 2024,
-   'Led a team of eight, including international partners from Sheffield Hallam University, to deliver an interactive Power BI dashboard analysing 2023 survey data for a non-profit serving people with intellectual and developmental disabilities.
-
-- Automated data cleaning and transformation in Python (Pandas, SQL)
-- Presented actionable insights and recommendations to stakeholders',
-   'https://mypossibilities.org', 5, 1),
-  ('Academic group projects (DevOps & cloud/web)', 'Glasgow Caledonian University', 2026, NULL,
-   'Collaborative group coursework alongside the MSc: version-controlled team repositories covering software-engineering DevOps practice (SE DevOps Coursework 1 & 2, including a Jenkins/SonarQube CI pipeline on Terraform-provisioned AWS EC2) and cloud & web services coursework (GCP Compute Engine and App Engine).',
-   'https://github.com/Cairnstew/SE-DevOps-Coursework-1', 6, 1),
+- Built a GitHub Actions gate covering formatting, workflow linting, evaluation of all hosts and Nix test suites.
+- Set up Prometheus and Grafana monitoring, restic backups and memory-pressure hardening.
+- Deployed an IPv6-only GCP recovery gateway giving SSH access over a reverse tunnel, independent of Tailscale.',
+   'https://github.com/Cairnstew-Projects/nixos-config', 1, 1),
+  ('ticker-ml: time-series forecasting', 'Personal project · Python, PyTorch', 2026, NULL,
+   '- Built Dense, CNN and LSTM forecasting with purged splits, per-fold scaling and comparison against naive and statistical baselines.
+- Added walk-forward evaluation with bootstrap confidence intervals, and documented negative results on hourly BTC prices alongside positive volatility results.',
+   'https://github.com/Cairnstew-Projects/ticker-ml', 2, 1),
+  ('opencode-ci: budget-gated AI agents in CI', 'Personal project · Go, GitHub Actions', 2026, NULL,
+   '- Designed a CLI and GitHub Action that checks spend limits and picks a fallback model before running a coding agent.
+- Used OIDC in place of long-lived tokens and rolled the action out to 8 of my repositories.',
+   'https://github.com/Cairnstew-Projects/opencode-ci', 3, 1),
+  ('python-tofu: typed infrastructure as code', 'Personal project · Python, OpenTofu, GCP', 2026, NULL,
+   '- Built a Pydantic-based DSL and CLI that validates resources and renders deterministic OpenTofu configuration for around 20 GCP resource types.
+- Backed it with unit tests, type checking, CI workflows and a NixOS VM integration test.',
+   'https://github.com/Cairnstew/python-tofu', 4, 1),
+  ('Data Analyst and Research Intern', 'Tres Reynas at Nutty Brown LLC, Austin', 2024, 2025,
+   '- Modelled property, ownership and records data in a Django and MongoDB application, including geographic boundaries.
+- Researched ownership and development histories, working directly with the CEO.',
+   '', 5, 1),
+  ('Data Analyst Team Lead (university capstone)', 'MyPossibilities', 2024, 2024,
+   '- Led a team of eight, including partners from Sheffield Hallam University.
+- Delivered an interactive Power BI dashboard on survey data and presented it to stakeholders.',
+   'https://mypossibilities.org', 6, 1),
   ('Volunteer Analyst', 'Dripping Springs Art League', 2024, 2025,
-   'Automated Tableau reports and visualisations tracking membership trends, event participation, and growth; built maps and dashboards analysing member engagement, registration patterns, and social media impact; assessed Founding Circle membership benefits.',
+   '- Automated Tableau reporting on membership, event participation and growth.',
    'https://artindripping.com', 7, 1),
-  ('Game server administration', 'Self-hosted infrastructure', 2023, NULL,
-   'Declarative Minecraft, Satisfactory, and Project Zomboid dedicated servers on NixOS, with packwiz-managed modpacks and shipped player defaults (public: nixos-projectzomboid-servers, nixos-minecraft-modpacks) — reproducible, Nix-built infrastructure for community servers.',
-   'https://github.com/Cairnstew', 8, 1);
+  ('MSc Big Data Technologies', 'Glasgow Caledonian University', 2026, 2027,
+   'Relevant study: big data platforms, cloud computing, software engineering and DevOps, AI and machine learning. Group coursework: AWS infrastructure with Terraform, Jenkins, Docker and Kubernetes.',
+   '', 8, 1),
+  ('BSc Business Analytics and Artificial Intelligence', 'The University of Texas at Dallas', 2020, 2025,
+   'Bachelor of Science in Business Analytics and Artificial Intelligence (May 2025).',
+   '', 9, 1);
 
 INSERT INTO hobbies (name, description, sort_order, published) VALUES
   ('Minecraft modding & modpacks',
-   'Mod development for NeoForge and Fabric, plus building and shipping large packwiz modpacks (including the ~250-mod NeoForge 1.21.1 AllTheTech pack in nixos-minecraft-modpacks) with shipped configs, datapacks, and keybinding defaults.', 1, 1),
+   'Mod development for NeoForge and Fabric, plus building and shipping large packwiz modpacks with shipped configs, datapacks, and keybinding defaults.', 1, 1),
   ('3D printing & digital fabrication',
-   'CAD work in FreeCAD (including macro development) and CADQuery, print projects, and terrain generation with Gaea.', 2, 1),
+   'CAD work in FreeCAD and CADQuery, print projects, and terrain generation with Gaea.', 2, 1),
   ('Digital art & VFX pipelines',
-   'Houdini addon development (PXL-Render), ComfyUI / Stable Diffusion workflows, procedural VFX, voice-cloning dataset tooling (overwatch_voice_lines), and VOD-to-transcript pipelines (video-processing).', 3, 1),
+   'Houdini addon development (PXL-Render), ComfyUI / Stable Diffusion workflows, procedural VFX, and an Overwatch voice-line dataset for voice cloning (overwatch_voice_lines).', 3, 1),
   ('Game development',
-   'Godot experiments (godot-python-template using py4godot, game-template, Card-Assets) with procedural generation and asset pipelines.', 4, 1);
+   'Godot experiments (game-template, Card-Assets, godot-python-template) with procedural generation and asset pipelines.', 4, 1),
+  ('AI research & generative systems',
+   'Research notes and prototypes exploring ML-generated magic systems, group-action prediction, literature NLP, and stage-based story generation.', 5, 1);

@@ -2,8 +2,6 @@
 title = "Home"
 +++
 
-I'm a data analyst and systems engineer who believes the same discipline — **reproducible, reviewable, boring-to-operate systems** — applies whether you're building Power BI dashboards, Django research apps, or a declarative NixOS fleet.
+Platform and MLOps engineer (early career) with an **MSc in Big Data Technologies** and hands-on experience in infrastructure as code, CI/CD, observability and Python ML pipelines. I design and run a personal NixOS fleet and publish tooling in Python, Nix and Go, using AI coding agents under my own design and review.
 
-I hold a **BSc in Business Analytics & AI** from UT Dallas and am completing an **MSc in Big Data Technologies** at Glasgow Caledonian University. Professionally, I've built analytics tooling as an intern analyst at an Austin research firm; I also publish open-source Nix tooling (secret management, Tailscale, Nix → DSC) and run a private multi-host NixOS infrastructure with self-hosted game servers.
-
-Outside work: 3D printing, woodworking, hiking, Minecraft modding, and game development.
+Based in Glasgow; UK and US citizen — no visa sponsorship needed for UK roles.
