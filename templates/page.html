@@ -46,10 +46,10 @@
     <div class="prose">{{ page.content | safe }}</div>
   {% endif %}
 
-  {% if page.extra is defined and page.extra.category %}
-    {# Skill page: show the level bar #}
-    <div class="level" data-proficiency="{{ page.extra.proficiency | default(value='') }}" style="max-width: 24rem; margin-top: 1.5rem;">
-      <span>{{ page.extra.proficiency | default(value="") }}</span>
+  {% if page.extra is defined and page.extra.proficiency %}
+    {# Skill page: show the level bar when a proficiency is recorded #}
+    <div class="level" data-proficiency="{{ page.extra.proficiency }}" style="max-width: 24rem; margin-top: 1.5rem;">
+      <span>{{ page.extra.proficiency }}</span>
       <div class="bar"><span></span></div>
     </div>
   {% endif %}

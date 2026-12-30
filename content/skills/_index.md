@@ -3,4 +3,4 @@ title = "Skills"
 sort_by = "weight"
 +++
 
-The technologies I work with day-to-day and the projects that back them up. Proficiency levels are self-assessed.
+Grouped by role area — Platform and MLOps tooling, observability, ML and data, cloud, and clearly labelled coursework exposure. Proficiency levels are intentionally omitted.
