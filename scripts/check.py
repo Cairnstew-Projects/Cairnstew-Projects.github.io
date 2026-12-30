@@ -4,6 +4,7 @@
 CI and opencode-ci run this before a Nix/Zola build:
 
   - Python tools parse as Python.
+  - ``config.toml`` parses and defines the fields the templates read.
   - Every content markdown file has TOML front matter delimited by ``+++``.
   - ``schema.sql`` and ``seed.sql`` load cleanly, ``render.py`` emits pages,
     and the emitted output matches the committed ``content/`` snapshot.
@@ -60,6 +61,29 @@ def require_field(
     if expected is str and not value.strip():
         raise SystemExit(f"{rel}: {key!r} in {scope} must not be empty")
     return value
+
+
+def check_config() -> None:
+    rel = pathlib.Path("config.toml")
+    try:
+        config = tomllib.loads((ROOT / "config.toml").read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise SystemExit(f"{rel}: invalid TOML: {exc}") from exc
+    for key in ("base_url", "title", "description"):
+        require_field(rel, config, key, str, "config")
+    if not config["base_url"].startswith(("http://", "https://")):
+        raise SystemExit(f"{rel}: 'base_url' in config must be an http(s) URL")
+    extra = config.get("extra")
+    if not isinstance(extra, dict):
+        raise SystemExit(f"{rel}: missing [extra] table")
+    for key in ("role", "tagline"):
+        require_field(rel, extra, key, str, "[extra]")
+    for key in ("github", "linkedin", "location"):
+        if key in extra:
+            require_field(rel, extra, key, str, "[extra]")
+    if "open_to_work" in extra:
+        require_field(rel, extra, "open_to_work", bool, "[extra]")
+    print(f"ok config: {rel}")
 
 
 def check_front_matter(rel: pathlib.Path, front: dict) -> None:
@@ -177,6 +201,7 @@ def check_render() -> None:
 
 def main() -> int:
     check_python()
+    check_config()
     check_content()
     check_render()
     return 0
