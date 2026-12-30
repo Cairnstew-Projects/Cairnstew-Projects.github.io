@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import datetime as dt
+import http.client
 import json
 import os
 import pathlib
@@ -86,7 +87,7 @@ def fetch_readme(full_name: str, max_chars: int) -> str:
         if exc.code == 404:
             return ""
         return one_line(f"README unavailable (HTTP {exc.code})")
-    except Exception as exc:  # network, DNS, TLS, timeout
+    except (OSError, http.client.HTTPException, ValueError) as exc:
         return one_line(f"README unavailable ({exc})")
     text = one_line(raw)
     return text[:max_chars].strip()

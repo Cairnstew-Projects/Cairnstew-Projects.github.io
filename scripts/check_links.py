@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import http.client
 import math
 import pathlib
 import re
-import sys
 import urllib.error
 import urllib.request
 
@@ -43,7 +43,7 @@ def check_url(url: str, timeout: float) -> tuple[str, bool, str]:
             return url, True, f"HTTP {response.status}"
     except urllib.error.HTTPError as exc:
         return url, False, f"HTTP {exc.code}"
-    except Exception as exc:  # network, DNS, TLS, timeout
+    except (OSError, http.client.HTTPException, ValueError) as exc:
         return url, False, str(exc)
 
 
