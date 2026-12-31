@@ -1,6 +1,6 @@
 +++
 title = "Volunteer Analyst"
-weight = 7
+weight = 2
 date = 2024-01-01
 draft = false
 

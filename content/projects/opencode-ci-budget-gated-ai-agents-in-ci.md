@@ -1,11 +1,11 @@
 +++
 title = "opencode-ci: budget-gated AI agents in CI"
-weight = 3
+weight = 2
 date = 2026-01-01
 draft = false
 
 [extra]
-organization = "Personal project · Go, GitHub Actions"
+organization = "Go, GitHub Actions"
 start_year = 2026
 url = "https://github.com/Cairnstew-Projects/opencode-ci"
 +++

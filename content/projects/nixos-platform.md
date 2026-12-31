@@ -1,6 +1,6 @@
 +++
 title = "NixOS platform"
-weight = 1
+weight = 4
 date = 2025-01-01
 draft = false
 

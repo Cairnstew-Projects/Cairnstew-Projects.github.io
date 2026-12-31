@@ -1,11 +1,11 @@
 +++
 title = "ticker-ml: time-series forecasting"
-weight = 2
+weight = 1
 date = 2026-01-01
 draft = false
 
 [extra]
-organization = "Personal project · Python, PyTorch"
+organization = "Python, PyTorch"
 start_year = 2026
 url = "https://github.com/Cairnstew-Projects/ticker-ml"
 +++

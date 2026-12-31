@@ -2,6 +2,10 @@
   {{ value | striptags | replace(from="&lt;", to="<") | replace(from="&gt;", to=">") | replace(from="&quot;", to='"') | replace(from="&#39;", to="'") | replace(from="&amp;", to="&") | replace(from="
 ", to=" ") | trim | truncate(length=160) }}
 {%- endmacro %}
+{% macro date_range(page) -%}
+  {{ page.extra.start_year | default(value="") }}{% if page.extra.end_label is defined and page.extra.end_label %} – {{ page.extra.end_label }}{% elif page.extra.end_year is defined and page.extra.end_year %}{% if page.extra.end_year != page.extra.start_year %} – {{ page.extra.end_year }}{% endif %}{% elif page.extra.start_year is defined and page.extra.start_year %} – present{% endif %}
+{%- endmacro %}
+
 {% macro hobby_icon(title) -%}
   {%- set lt = title | lower -%}
   {%- if "minecraft" in lt -%}

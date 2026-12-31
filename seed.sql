@@ -5,11 +5,30 @@
 -- schema), or run mcp_server.py once then render.py against this file.
 --
 -- Everything here is published = 1 (live site content).
--- Aligned with the targeted MLOps / Platform Engineering CV: skills are
--- grouped by role area with no self-assessed proficiency levels; experience
--- covers projects, work history and education. Anything personal (phone,
--- email, tax/transcript data, third-party references) is deliberately NOT
--- in this file.
+-- Sections are ordered newest first within each type: projects, skills,
+-- experience, education, hobbies. Anything personal (phone, email,
+-- tax/transcript data, third-party references) is deliberately NOT in this file.
+
+INSERT INTO projects (role, organization, start_year, end_year, end_label, description, url, sort_order, published) VALUES
+  ('ticker-ml: time-series forecasting', 'Python, PyTorch', 2026, NULL, '',
+   '- Built Dense, CNN and LSTM forecasting with purged splits, per-fold scaling and comparison against naive and statistical baselines.
+- Added walk-forward evaluation with bootstrap confidence intervals, and documented negative results on hourly BTC prices alongside positive volatility results.',
+   'https://github.com/Cairnstew-Projects/ticker-ml', 1, 1),
+  ('opencode-ci: budget-gated AI agents in CI', 'Go, GitHub Actions', 2026, NULL, '',
+   '- Designed a CLI and GitHub Action that checks spend limits and picks a fallback model before running a coding agent.
+- Used OIDC in place of long-lived tokens and rolled the action out to 8 of my repositories.',
+   'https://github.com/Cairnstew-Projects/opencode-ci', 2, 1),
+  ('python-tofu: typed infrastructure as code', 'Python, OpenTofu, GCP', 2026, NULL, '',
+   '- Built a Pydantic-based DSL and CLI that validates resources and renders deterministic OpenTofu configuration for around 20 GCP resource types.
+- Backed it with unit tests, type checking, CI workflows and a NixOS VM integration test.',
+   'https://github.com/Cairnstew/python-tofu', 3, 1),
+  ('NixOS platform', 'Personal infrastructure', 2025, NULL, '',
+   'Manage 7 host configurations, including x86_64, ARM64 and a GCP gateway, from one declarative repository with 70 encrypted secrets.
+
+- Built a GitHub Actions gate covering formatting, workflow linting, evaluation of all hosts and Nix test suites.
+- Set up Prometheus and Grafana monitoring, restic backups and memory-pressure hardening.
+- Deployed an IPv6-only GCP recovery gateway giving SSH access over a reverse tunnel, independent of Tailscale.',
+   'https://github.com/Cairnstew-Projects/nixos-config', 4, 1);
 
 INSERT INTO skills (name, category, proficiency, description, sort_order, published) VALUES
   ('Linux & Nix/NixOS', 'Platform', '',
@@ -61,52 +80,27 @@ INSERT INTO skills (name, category, proficiency, description, sort_order, publis
    'Big Data Platforms labs with PySpark/Databricks, Spark Streaming and MLlib; Big Data Landscape BigQuery and BQML labs.',
    16, 1);
 
-INSERT INTO experience (role, organization, start_year, end_year, description, url, sort_order, published) VALUES
-  ('NixOS platform', 'Personal infrastructure', 2025, NULL,
-   'Manage 7 host configurations, including x86_64, ARM64 and a GCP gateway, from one declarative repository with 70 encrypted secrets.
-
-- Built a GitHub Actions gate covering formatting, workflow linting, evaluation of all hosts and Nix test suites.
-- Set up Prometheus and Grafana monitoring, restic backups and memory-pressure hardening.
-- Deployed an IPv6-only GCP recovery gateway giving SSH access over a reverse tunnel, independent of Tailscale.',
-   'https://github.com/Cairnstew-Projects/nixos-config', 1, 1),
-  ('ticker-ml: time-series forecasting', 'Personal project · Python, PyTorch', 2026, NULL,
-   '- Built Dense, CNN and LSTM forecasting with purged splits, per-fold scaling and comparison against naive and statistical baselines.
-- Added walk-forward evaluation with bootstrap confidence intervals, and documented negative results on hourly BTC prices alongside positive volatility results.',
-   'https://github.com/Cairnstew-Projects/ticker-ml', 2, 1),
-  ('opencode-ci: budget-gated AI agents in CI', 'Personal project · Go, GitHub Actions', 2026, NULL,
-   '- Designed a CLI and GitHub Action that checks spend limits and picks a fallback model before running a coding agent.
-- Used OIDC in place of long-lived tokens and rolled the action out to 8 of my repositories.',
-   'https://github.com/Cairnstew-Projects/opencode-ci', 3, 1),
-  ('python-tofu: typed infrastructure as code', 'Personal project · Python, OpenTofu, GCP', 2026, NULL,
-   '- Built a Pydantic-based DSL and CLI that validates resources and renders deterministic OpenTofu configuration for around 20 GCP resource types.
-- Backed it with unit tests, type checking, CI workflows and a NixOS VM integration test.',
-   'https://github.com/Cairnstew/python-tofu', 4, 1),
-  ('Data Analyst and Research Intern', 'Tres Reynas at Nutty Brown LLC, Austin', 2024, 2025,
+INSERT INTO experience (role, organization, start_year, end_year, end_label, description, url, sort_order, published) VALUES
+  ('Data Analyst and Research Intern', 'Tres Reynas at Nutty Brown LLC, Austin', 2024, 2025, '',
    '- Modelled property, ownership and records data in a Django and MongoDB application, including geographic boundaries.
 - Researched ownership and development histories, working directly with the CEO.',
-   '', 5, 1),
-  ('Data Analyst Team Lead (university capstone)', 'MyPossibilities', 2024, 2024,
+   '', 1, 1),
+  ('Volunteer Analyst', 'Dripping Springs Art League', 2024, 2025, '',
+   '- Automated Tableau reporting on membership, event participation and growth.',
+   'https://artindripping.com', 2, 1),
+  ('Data Analyst Team Lead (university capstone)', 'MyPossibilities', 2024, 2024, '',
    '- Led a team of eight, including partners from Sheffield Hallam University.
 - Delivered an interactive Power BI dashboard on survey data and presented it to stakeholders.',
-   'https://mypossibilities.org', 6, 1),
-  ('Volunteer Analyst', 'Dripping Springs Art League', 2024, 2025,
-   '- Automated Tableau reporting on membership, event participation and growth.',
-   'https://artindripping.com', 7, 1),
-  ('MSc Big Data Technologies', 'Glasgow Caledonian University', 2026, 2027,
+   'https://mypossibilities.org', 3, 1);
+
+INSERT INTO education (role, organization, start_year, end_year, end_label, description, url, sort_order, published) VALUES
+  ('MSc Big Data Technologies', 'Glasgow Caledonian University', 2026, 2027, 'expected 2027',
    'Relevant study: big data platforms, cloud computing, software engineering and DevOps, AI and machine learning. Group coursework: AWS infrastructure with Terraform, Jenkins, Docker and Kubernetes.',
-   '', 8, 1),
-  ('BSc Business Analytics and Artificial Intelligence', 'The University of Texas at Dallas', 2020, 2025,
+   '', 1, 1),
+  ('BSc Business Analytics and Artificial Intelligence', 'The University of Texas at Dallas', 2020, 2025, '',
    'Bachelor of Science in Business Analytics and Artificial Intelligence (May 2025).',
-   '', 9, 1);
+   '', 2, 1);
 
 INSERT INTO hobbies (name, description, sort_order, published) VALUES
-  ('Minecraft modding & modpacks',
-   'Mod development for NeoForge and Fabric, plus building and shipping large packwiz modpacks with shipped configs, datapacks, and keybinding defaults.', 1, 1),
-  ('3D printing & digital fabrication',
-   'CAD work in FreeCAD and CADQuery, print projects, and terrain generation with Gaea.', 2, 1),
-  ('Digital art & VFX pipelines',
-   'Houdini addon development (PXL-Render), ComfyUI / Stable Diffusion workflows, procedural VFX, and an Overwatch voice-line dataset for voice cloning (overwatch_voice_lines).', 3, 1),
-  ('Game development',
-   'Godot experiments (game-template, Card-Assets, godot-python-template) with procedural generation and asset pipelines.', 4, 1),
-  ('AI research & generative systems',
-   'Research notes and prototypes exploring ML-generated magic systems, group-action prediction, literature NLP, and stage-based story generation.', 5, 1);
+  ('Outside work',
+   'Minecraft modding, 3D printing, Houdini/VFX, Godot experiments, and generative-system prototypes.', 1, 1);

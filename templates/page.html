@@ -19,9 +19,7 @@
         <span>{{ page.extra.organization }}</span>
       {% endif %}
       {% if page.extra is defined and page.extra.start_year %}
-        <span>
-          {{ page.extra.start_year }}{% if page.extra.end_year is defined and page.extra.end_year %} – {{ page.extra.end_year }}{% else %} – present{% endif %}
-        </span>
+        <span>{{ icons::date_range(page=page) }}</span>
       {% endif %}
       {% if page.extra is defined and page.extra.proficiency %}
         <span class="pill">{{ page.extra.proficiency }}</span>

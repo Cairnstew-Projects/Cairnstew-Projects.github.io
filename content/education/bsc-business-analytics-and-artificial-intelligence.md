@@ -1,6 +1,6 @@
 +++
 title = "BSc Business Analytics and Artificial Intelligence"
-weight = 9
+weight = 2
 date = 2020-01-01
 draft = false
 
