@@ -15,7 +15,7 @@ goals MCP's sqlite store, and it never renders content files). Approach:
   - draft flag = NOT published. Zola excludes draft pages from builds, so a
     row stays invisible until the MCP flips published=1 and render.py runs.
   - Slug: lowercase title, spaces→dashes, non-alphanumerics stripped; on
-    collision the numeric id is appended so output is deterministic and
+    collision a numeric suffix is appended so output is deterministic and
     never clobbers a different row.
   - Freeform prose maps to the `description` column → page body.
 
@@ -28,7 +28,7 @@ import os
 import re
 import unicodedata
 
-from cv_content import CONTENT_TYPES, content_spec, fetch_rows, open_db, validate_values
+from cv_content import CONTENT_TYPES, content_spec, fetch_rows, open_db, validate_row
 
 
 def slugify(text: str) -> str:
@@ -41,7 +41,7 @@ def slugify(text: str) -> str:
 def render_row(section: str, row: dict, used: set[str]) -> tuple[str, str]:
     """Build (filename, content) for one row. `used` tracks emitted filenames."""
     spec = content_spec(section)
-    validate_values(section, row)
+    validate_row(section, row)
     title = row[spec["title"]]
     base = slugify(title)
     slug = base
@@ -58,7 +58,7 @@ def render_row(section: str, row: dict, used: set[str]) -> tuple[str, str]:
 
     front = ["+++", f"title = {json_quote(title)}", f"weight = {int(row['sort_order'] or 0)}"]
     if "start_year" in row and row["start_year"]:
-        front.append(f"date = {int(row['start_year'])}-01-01")
+        front.append(f"date = {int(row['start_year']):04d}-01-01")
     front.append(f"draft = {str(not bool(row['published'])).lower()}")
     if extra:
         front += ["", "[extra]", extra]

@@ -23,6 +23,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://api.github.com"
+API_PARTS = urllib.parse.urlsplit(API)
 MAX_LIMIT = 500
 MAX_README_CHARS = 20_000
 MAX_JSON_BYTES = 10 * 1024 * 1024
@@ -53,15 +54,20 @@ def headers(accept: str = "application/vnd.github+json") -> dict[str, str]:
 
 
 def _api_request(url: str, accept: str = "application/vnd.github+json") -> urllib.request.Request:
-    if not url.startswith(f"{API}/"):
+    parts = urllib.parse.urlsplit(url)
+    if (parts.scheme, parts.netloc) != (API_PARTS.scheme, API_PARTS.netloc):
         raise ValueError(f"refusing to send GitHub credentials to non-API URL: {url}")
     return urllib.request.Request(url, headers=headers(accept))
 
 
 def get_json(url: str) -> object:
     request = _api_request(url)
-    with _OPENER.open(request, timeout=20) as response:
-        raw = response.read(MAX_JSON_BYTES + 1)
+    try:
+        with _OPENER.open(request, timeout=20) as response:
+            raw = response.read(MAX_JSON_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise
     if len(raw) > MAX_JSON_BYTES:
         raise ValueError("GitHub API response exceeded size limit")
     return json.loads(raw)
@@ -84,9 +90,11 @@ def fetch_readme(full_name: str, max_chars: int) -> str:
         with _OPENER.open(request, timeout=20) as response:
             raw = response.read(max_chars * 4).decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
-        if exc.code == 404:
+        code = exc.code
+        exc.close()
+        if code == 404:
             return ""
-        return one_line(f"README unavailable (HTTP {exc.code})")
+        return one_line(f"README unavailable (HTTP {code})")
     except (OSError, http.client.HTTPException, ValueError) as exc:
         return one_line(f"README unavailable ({exc})")
     text = one_line(raw)
