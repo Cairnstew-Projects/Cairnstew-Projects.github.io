@@ -15,11 +15,31 @@ import math
 import pathlib
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL_RE = re.compile(r"https?://[^\s<>()\[\]`\"']+")
 TRAILING = ".,;:!?"
+
+
+class _HttpOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects that leave http(s), such as file: or ftp:."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        scheme = urllib.parse.urlsplit(newurl).scheme.lower()
+        if scheme not in ("http", "https"):
+            raise urllib.error.HTTPError(
+                req.full_url,
+                code,
+                f"refusing redirect to non-http(s) URL: {newurl}",
+                headers,
+                fp,
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_HttpOnlyRedirectHandler())
 
 
 def collect_links(root: pathlib.Path) -> dict[str, list[str]]:
@@ -39,10 +59,12 @@ def check_url(url: str, timeout: float) -> tuple[str, bool, str]:
             url,
             headers={"User-Agent": "Cairnstew-Projects.github.io-link-check/1.0"},
         )
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _OPENER.open(request, timeout=timeout) as response:
             return url, True, f"HTTP {response.status}"
     except urllib.error.HTTPError as exc:
-        return url, False, f"HTTP {exc.code}"
+        code = exc.code
+        exc.close()
+        return url, False, f"HTTP {code}"
     except (OSError, http.client.HTTPException, ValueError, OverflowError) as exc:
         return url, False, str(exc)
 

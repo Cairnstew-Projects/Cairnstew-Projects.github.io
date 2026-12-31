@@ -26,7 +26,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from cv_content import CONTENT_TYPES, validate_values  # noqa: E402
+from cv_content import (  # noqa: E402
+    CONTENT_TYPES,
+    INT_FIELDS,
+    validate_http_url,
+    validate_values,
+)
 
 
 def python_files() -> list[pathlib.Path]:
@@ -71,16 +76,24 @@ def check_config() -> None:
         raise SystemExit(f"{rel}: invalid TOML: {exc}") from exc
     for key in ("base_url", "title", "description"):
         require_field(rel, config, key, str, "config")
-    if not config["base_url"].startswith(("http://", "https://")):
-        raise SystemExit(f"{rel}: 'base_url' in config must be an http(s) URL")
+    try:
+        validate_http_url(config["base_url"], "base_url")
+    except ValueError as exc:
+        raise SystemExit(f"{rel}: {exc} in config") from exc
     extra = config.get("extra")
     if not isinstance(extra, dict):
         raise SystemExit(f"{rel}: missing [extra] table")
     for key in ("role", "tagline"):
         require_field(rel, extra, key, str, "[extra]")
-    for key in ("github", "linkedin", "location"):
+    for key in ("github", "linkedin"):
         if key in extra:
-            require_field(rel, extra, key, str, "[extra]")
+            value = require_field(rel, extra, key, str, "[extra]")
+            try:
+                validate_http_url(value, key)
+            except ValueError as exc:
+                raise SystemExit(f"{rel}: {exc} in [extra]") from exc
+    if "location" in extra:
+        require_field(rel, extra, "location", str, "[extra]")
     if "open_to_work" in extra:
         require_field(rel, extra, "open_to_work", bool, "[extra]")
     print(f"ok config: {rel}")
@@ -111,7 +124,7 @@ def check_front_matter(rel: pathlib.Path, front: dict) -> None:
     for key in spec["extra"]:
         if key in optional and key not in extra:
             continue
-        expected = int if key in ("start_year", "end_year") else str
+        expected = int if key in INT_FIELDS else str
         require_field(rel, extra, key, expected, "[extra]")
     try:
         validate_values(section, extra)

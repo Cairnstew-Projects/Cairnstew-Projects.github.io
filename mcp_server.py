@@ -26,13 +26,12 @@ import sys
 
 from cv_content import (
     CONTENT_TYPES,
-    ENTRY_TYPES,
     INT_FIELDS,
     NULLABLE_INT_FIELDS,
     content_spec,
     fetch_rows,
     open_db,
-    validate_values,
+    validate_row,
 )
 
 MAX_MESSAGE_CHARS = 1_000_000
@@ -98,13 +97,13 @@ def cv_add(content_type: str, data: dict) -> dict:
     vals = _coerce(spec, data)
     if not vals:
         raise ValueError("cv_add requires at least one field in data")
-    validate_values(content_type, vals)
+    validate_row(content_type, vals)
     cols = ", ".join(vals)
     marks = ", ".join("?" for _ in vals)
-    cur = conn.execute(
-        f"INSERT INTO {table} ({cols}) VALUES ({marks})", tuple(vals.values())
-    )
-    conn.commit()
+    with conn:
+        cur = conn.execute(
+            f"INSERT INTO {table} ({cols}) VALUES ({marks})", tuple(vals.values())
+        )
     row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (cur.lastrowid,)).fetchone()
     return dict(row)
 
@@ -117,27 +116,18 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
     vals = _coerce(spec, data)
     if not vals:
         raise ValueError("cv_update requires at least one field in data")
-    validate_values(content_type, vals)
     existing = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     if existing is None:
         raise ValueError(f"no row with id {row_id} in '{content_type}'")
-    if content_type in ENTRY_TYPES and ("start_year" in vals or "end_year" in vals):
-        validate_values(
-            content_type,
-            {
-                "start_year": vals.get("start_year", existing["start_year"]),
-                "end_year": vals.get("end_year", existing["end_year"]),
-            },
-        )
+    validate_row(content_type, {**dict(existing), **vals})
     assignments = ", ".join(f"{col} = ?" for col in vals)
-    cur = conn.execute(
-        f"UPDATE {table} SET {assignments}, updated_at = datetime('now') WHERE id = ?",
-        (*vals.values(), row_id),
-    )
-    if cur.rowcount == 0:
-        conn.rollback()
-        raise ValueError(f"no row with id {row_id} in '{content_type}'")
-    conn.commit()
+    with conn:
+        cur = conn.execute(
+            f"UPDATE {table} SET {assignments}, updated_at = datetime('now') WHERE id = ?",
+            (*vals.values(), row_id),
+        )
+        if cur.rowcount == 0:
+            raise ValueError(f"no row with id {row_id} in '{content_type}'")
     row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     return dict(row)
 
@@ -150,8 +140,10 @@ def cv_delete(content_type: str, id: int) -> dict:
     row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     if row is None:
         raise ValueError(f"no row with id {row_id} in '{content_type}'")
-    conn.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))
-    conn.commit()
+    with conn:
+        cur = conn.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))
+        if cur.rowcount == 0:
+            raise ValueError(f"no row with id {row_id} in '{content_type}'")
     return dict(row)
 
 
