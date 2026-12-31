@@ -199,10 +199,30 @@ def check_render() -> None:
     print(f"ok render: {len(rendered)} files")
 
 
+def check_nav() -> None:
+    base = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+    nav_start = base.index('<div class="nav-links">')
+    nav_end = base.index("</div>", nav_start)
+    nav = base[nav_start:nav_end]
+    sections = sorted(
+        path.parent.name
+        for path in (ROOT / "content").glob("*/_index.md")
+    )
+    if not sections:
+        raise SystemExit("no content sections found")
+    for section in sections:
+        if f'get_url(path="{section}/"' not in nav:
+            raise SystemExit(
+                f"templates/base.html: nav is missing a link to content section '{section}'"
+            )
+    print(f"ok nav: {len(sections)} sections")
+
+
 def main() -> int:
     check_python()
     check_config()
     check_content()
+    check_nav()
     check_render()
     return 0
 
