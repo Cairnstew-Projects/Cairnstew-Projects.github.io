@@ -3,7 +3,7 @@
 
 Both ``mcp_server.py`` (CRUD columns) and ``render.py`` (front-matter layout)
 derive their per-section specs from ``CONTENT_TYPES`` so the two stay aligned
-with ``schema.sql``.
+with ``schema.sql``. Dict insertion order is the site's section order.
 """
 
 import os
@@ -15,7 +15,33 @@ PROFICIENCY_LEVELS = frozenset({"", "Beginner", "Intermediate", "Advanced"})
 INT_FIELDS = frozenset({"sort_order", "start_year", "end_year"})
 NULLABLE_INT_FIELDS = frozenset({"start_year", "end_year"})
 
+# Projects, work experience and education share one "dated entry" shape.
+ENTRY_EXTRA = ["organization", "start_year", "end_year", "end_label", "url"]
+ENTRY_OPTIONAL_EXTRA = ["end_year", "end_label", "url"]
+ENTRY_COLUMNS = [
+    "role",
+    *ENTRY_EXTRA,
+    "description",
+    "sort_order",
+    "published",
+]
+ENTRY_TYPES = frozenset({"projects", "experience", "education"})
+
+
+def _entry_spec() -> dict:
+    """Return a fresh spec for one dated-entry section."""
+    return {
+        "table": "",
+        "title": "role",
+        "extra": list(ENTRY_EXTRA),
+        "optional_extra": list(ENTRY_OPTIONAL_EXTRA),
+        "body": "description",
+        "columns": list(ENTRY_COLUMNS),
+    }
+
+
 CONTENT_TYPES = {
+    "projects": {**_entry_spec(), "table": "projects"},
     "skills": {
         "table": "skills",
         "title": "name",
@@ -24,23 +50,8 @@ CONTENT_TYPES = {
         "body": "description",
         "columns": ["name", "category", "proficiency", "description", "sort_order", "published"],
     },
-    "experience": {
-        "table": "experience",
-        "title": "role",
-        "extra": ["organization", "start_year", "end_year", "url"],
-        "optional_extra": ["end_year", "url"],
-        "body": "description",
-        "columns": [
-            "role",
-            "organization",
-            "start_year",
-            "end_year",
-            "description",
-            "url",
-            "sort_order",
-            "published",
-        ],
-    },
+    "experience": {**_entry_spec(), "table": "experience"},
+    "education": {**_entry_spec(), "table": "education"},
     "hobbies": {
         "table": "hobbies",
         "title": "name",
@@ -71,7 +82,7 @@ def validate_values(content_type: str, values: dict) -> None:
             raise ValueError(
                 f"proficiency must be one of {sorted(PROFICIENCY_LEVELS)}, got {proficiency!r}"
             )
-    elif content_type == "experience":
+    elif content_type in ENTRY_TYPES:
         years = {}
         for key in ("start_year", "end_year"):
             value = values.get(key)
@@ -86,6 +97,8 @@ def validate_values(content_type: str, values: dict) -> None:
             raise ValueError(
                 f"end_year ({end_year}) must not be before start_year ({start_year})"
             )
+        if "end_label" in values and not isinstance(values["end_label"], str):
+            raise ValueError("field 'end_label' must be a string")
 
 
 def open_db(db_path: str, schema_path: str | None = None) -> sqlite3.Connection:

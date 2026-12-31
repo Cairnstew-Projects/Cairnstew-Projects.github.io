@@ -288,7 +288,7 @@
     .card h3 { margin: 0; }
     .card h3 a { color: var(--text); }
     .card h3 a:hover { color: var(--accent); text-decoration: none; }
-    .card .desc { color: var(--muted); font-size: 0.92rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .card .desc { color: var(--muted); font-size: 0.92rem; margin: 0; }
     .card .foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.4rem; }
 
     .pill {
@@ -334,6 +334,27 @@
     .timeline h3 { margin: 0.15rem 0 0.1rem; }
     .timeline .org { color: var(--muted); font-size: 0.95rem; margin-bottom: 0.3rem; }
     .timeline .desc { color: var(--muted); font-size: 0.94rem; margin: 0.2rem 0 0; }
+
+    /* ── Compact CV sections ───────────────────────────────────── */
+    .card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .card-top .when { font-size: 0.8rem; font-weight: 650; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .card .org { color: var(--muted); font-size: 0.9rem; }
+    .card .desc { color: var(--muted); font-size: 0.92rem; margin: 0; }
+    .card .desc ul { padding-left: 1.1rem; margin: 0.3rem 0 0; }
+    .card .desc li { margin: 0.2rem 0; }
+    .repo-link { margin: auto 0 0; padding-top: 0.35rem; font-size: 0.88rem; font-weight: 650; }
+    .repo-link a { display: inline-flex; align-items: center; gap: 0.25rem; }
+    .repo-link svg { width: 13px; height: 13px; }
+
+    .skill-groups { display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .skill-group h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+    .skill-group .label-note { font-size: 0.78rem; font-weight: 550; color: var(--accent); font-family: var(--font-body); letter-spacing: 0; }
+    .skill-items { list-style: none; padding: 0; margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+    .skill-items li { display: inline; }
+    .skill-items li::after { content: " · "; color: var(--muted); opacity: 0.55; }
+    .skill-items li:last-child::after { content: none; }
+
+    .outside-work { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
 
     /* ── Hobby chips ───────────────────────────────────────────── */
     .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -439,18 +460,40 @@
     }
 
     /* ── Print (Save as PDF) ───────────────────────────────────── */
+    @page { size: A4; margin: 10mm 12mm; }
     @media print {
       :root { color-scheme: light; --bg: #ffffff; --surface: #ffffff; --text: #111; --muted: #444; --border: #ddd; --accent: #111; --accent-strong: #111; --accent-soft: #eee; --on-accent: #fff; --accent-gradient: none; }
-      .skip-link, .site-header, .icon-btn, .hero-actions, .block-head .more, .back-link, .site-footer { display: none; }
-      body { font-size: 11pt; }
+      .skip-link, .site-header, .icon-btn, .hero-actions, .hero-meta .pill,
+      .block-head .more, .back-link, .site-footer, .outside-work,
+      .repo-link svg { display: none; }
+      body { font-size: 8.5pt; line-height: 1.35; }
+      h1, h2, h3 { letter-spacing: 0; }
+      h1 { font-size: 19pt; }
+      h2 { font-size: 12pt; }
+      h3 { font-size: 9.5pt; }
       main { max-width: 100%; padding: 0; }
-      .card, .timeline > li, .chip { box-shadow: none; break-inside: avoid; }
-      .hero { padding: 0.5rem 0 1rem; }
-      .hero::before { display: none; }
+      .hero { padding: 0 0 0.4rem; }
+      .hero .eyebrow, .hero::before { display: none; }
       .hero h1 { background: none; color: #111; }
-      .level .bar > span, .timeline > li::before { background: #111; }
+      .hero .role { font-size: 9.5pt; margin: 0 0 0.2rem; }
+      .hero .tagline { font-size: 9pt; }
+      .hero-meta { margin: 0.4rem 0; gap: 0.3rem 0.8rem; font-size: 8pt; }
+      .block { margin-top: 0.7rem; }
+      .block-head { padding-bottom: 0.2rem; margin-bottom: 0.45rem; }
+      .grid { grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+      .card { padding: 0.5rem 0.65rem; border-color: #ddd; box-shadow: none; gap: 0.2rem; break-inside: avoid; }
+      .card .desc, .card .org, .skill-items, .timeline .desc { font-size: 8.2pt; line-height: 1.32; }
+      .card .desc ul { padding-left: 0.9rem; margin: 0.15rem 0; }
+      .card .desc li, .timeline .desc li { margin: 0.1rem 0; }
+      .skill-groups { grid-template-columns: 1fr 1fr; gap: 0.3rem 1rem; }
+      .skill-items { line-height: 1.35; }
+      .timeline > li { padding: 0 0 0.45rem 1rem; border-left: 1px solid #ddd; break-inside: avoid; }
+      .timeline > li::before { width: 7px; height: 7px; left: -4px; top: 4px; background: #111; box-shadow: none; }
+      .timeline .when { font-size: 8pt; }
+      .timeline .org { font-size: 8.2pt; margin-bottom: 0.15rem; }
+      .prose p { margin: 0 0 0.4rem; }
       a { color: #111; }
-      .prose a[href^="http"]::after, a.external[href]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; }
+      .prose a[href^="http"]::after, a.external[href]::after { content: " (" attr(href) ")"; font-size: 0.75em; color: #555; }
     }
   </style>
   <script>
@@ -498,9 +541,10 @@
       <a class="brand" href="{{ get_url(path="/") }}">{{ config.title }}</a>
       <div class="nav-links">
         <a href="{{ get_url(path="/") }}" {% if current_path == "/" %}aria-current="page"{% endif %}>Home</a>
-        <a href="{{ get_url(path="skills/") }}" {% if current_path is starting_with("/skills") %}aria-current="page"{% endif %}>Skills</a>
-        <a href="{{ get_url(path="experience/") }}" {% if current_path is starting_with("/experience") %}aria-current="page"{% endif %}>Experience</a>
-        <a href="{{ get_url(path="hobbies/") }}" {% if current_path is starting_with("/hobbies") %}aria-current="page"{% endif %}>Hobbies</a>
+        <a href="{{ get_url(path="projects/", trailing_slash=true) }}" {% if current_path is starting_with("/projects") %}aria-current="page"{% endif %}>Projects</a>
+        <a href="{{ get_url(path="skills/", trailing_slash=true) }}" {% if current_path is starting_with("/skills") %}aria-current="page"{% endif %}>Skills</a>
+        <a href="{{ get_url(path="experience/", trailing_slash=true) }}" {% if current_path is starting_with("/experience") %}aria-current="page"{% endif %}>Experience</a>
+        <a href="{{ get_url(path="education/", trailing_slash=true) }}" {% if current_path is starting_with("/education") %}aria-current="page"{% endif %}>Education</a>
       </div>
       <button id="theme-toggle" class="icon-btn theme-toggle" type="button" aria-label="Toggle light / dark theme" title="Toggle light / dark theme">
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>

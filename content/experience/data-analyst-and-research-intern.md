@@ -1,6 +1,6 @@
 +++
 title = "Data Analyst and Research Intern"
-weight = 5
+weight = 1
 date = 2024-01-01
 draft = false
 

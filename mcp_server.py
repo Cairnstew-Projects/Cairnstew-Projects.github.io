@@ -25,6 +25,8 @@ import sqlite3
 import sys
 
 from cv_content import (
+    CONTENT_TYPES,
+    ENTRY_TYPES,
     INT_FIELDS,
     NULLABLE_INT_FIELDS,
     content_spec,
@@ -119,7 +121,7 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
     existing = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     if existing is None:
         raise ValueError(f"no row with id {row_id} in '{content_type}'")
-    if content_type == "experience" and ("start_year" in vals or "end_year" in vals):
+    if content_type in ENTRY_TYPES and ("start_year" in vals or "end_year" in vals):
         validate_values(
             content_type,
             {
@@ -158,11 +160,11 @@ def cv_delete(content_type: str, id: int) -> dict:
 TOOLS: list[dict] = [
     {
         "name": "cv_list",
-        "description": "List CV content rows for a content type (skills|experience|hobbies). Set published_only=true to hide drafts.",
+        "description": f"List CV content rows for a content type ({'|'.join(CONTENT_TYPES)}). Set published_only=true to hide drafts.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "content_type": {"type": "string", "description": "skills, experience, or hobbies"},
+                "content_type": {"type": "string", "description": ", ".join(CONTENT_TYPES)},
                 "published_only": {"type": "boolean", "description": "Only show published rows (default false)"},
             },
             "required": ["content_type"],

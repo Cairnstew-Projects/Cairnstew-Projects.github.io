@@ -1,11 +1,11 @@
 +++
 title = "python-tofu: typed infrastructure as code"
-weight = 4
+weight = 3
 date = 2026-01-01
 draft = false
 
 [extra]
-organization = "Personal project · Python, OpenTofu, GCP"
+organization = "Python, OpenTofu, GCP"
 start_year = 2026
 url = "https://github.com/Cairnstew/python-tofu"
 +++

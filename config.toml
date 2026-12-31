@@ -5,7 +5,7 @@
 
 base_url = "https://Cairnstew-Projects.github.io"
 title = "Sean Cairns"
-description = "CV and portfolio of Sean Cairns — early-career Platform and MLOps Engineer working on declarative infrastructure, CI/CD, observability and Python ML pipelines."
+description = "CV of Sean Cairns — early-career Platform and MLOps Engineer and MSc Big Data Technologies student (expected 2027), working on declarative infrastructure, CI/CD, observability and Python ML pipelines."
 author = "Sean Cairns"
 default_language = "en"
 build_search_index = false

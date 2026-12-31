@@ -17,77 +17,50 @@
   </div>
 
   {% if section.path is starting_with("/skills") %}
-    {# Skills: card grid grouped by category #}
+    {# Skills: compact grouped lists, no links to skill detail pages #}
     {% set categories = [] %}
     {% for page in section.pages %}
-      {% if page.extra is defined and page.extra.category is defined %}
+      {% if page.extra is defined and page.extra.category %}
         {% set_global categories = categories | concat(with=[page.extra.category]) %}
       {% endif %}
     {% endfor %}
     {% set categories = categories | unique %}
-    {% for cat in categories %}
-      <section class="block">
-        <div class="block-head"><h2>{{ cat }}</h2></div>
-        <div class="grid">
-          {% for page in section.pages %}
-            {% if page.extra is defined and page.extra.category == cat %}
-              <article class="card">
-                <h3><a href="{{ page.permalink }}">{{ page.title }}</a></h3>
-                {% if page.extra is defined and page.extra.proficiency %}
-                  <div class="level" data-proficiency="{{ page.extra.proficiency }}">
-                    <span>{{ page.extra.proficiency }}</span>
-                    <div class="bar"><span></span></div>
-                  </div>
-                {% endif %}
-                {% if page.content is defined and page.content | trim | length > 0 %}
-                  <p class="desc">{{ page.content | striptags }}</p>
-                {% endif %}
-              </article>
-            {% endif %}
-          {% endfor %}
+    <div class="skill-groups">
+      {% for cat in categories %}
+        <div class="skill-group">
+          <h3>{{ cat }}{% if cat == "Coursework exposure" %} <span class="label-note">(coursework only)</span>{% endif %}</h3>
+          <ul class="skill-items">
+            {% for page in section.pages %}
+              {% if page.extra is defined and page.extra.category == cat %}
+                <li>{{ page.title }}</li>
+              {% endif %}
+            {% endfor %}
+          </ul>
         </div>
-      </section>
+      {% endfor %}
+    </div>
+
+  {% elif section.path is starting_with("/hobbies") %}
+    {% for page in section.pages %}
+      <p class="muted">{{ page.content | striptags }}</p>
     {% endfor %}
 
-  {% elif section.path is starting_with("/experience") %}
-    {# Experience: timeline #}
+  {% else %}
+    {# Projects, Experience, Education: dated entries newest first #}
     <ul class="timeline" style="max-width: 52rem;">
       {% for page in section.pages %}
         <li>
-          <div class="when">
-            {{ page.extra.start_year | default(value="") }}{% if page.extra.end_year is defined and page.extra.end_year %} – {{ page.extra.end_year }}{% elif page.extra.start_year is defined and page.extra.start_year %} – present{% endif %}
-          </div>
-          <h3><a href="{{ page.permalink }}">{{ page.title }}</a></h3>
+          <div class="when">{{ icons::date_range(page=page) }}</div>
+          <h3>{{ page.title }}</h3>
           {% if page.extra is defined and page.extra.organization %}<div class="org">{{ page.extra.organization }}</div>{% endif %}
           {% if page.content is defined and page.content | trim | length > 0 %}
             <div class="desc prose">{{ page.content | safe }}</div>
           {% endif %}
           {% if page.extra is defined and page.extra.url %}
-            <p style="margin: 0.5rem 0 0;"><a class="external" href="{{ page.extra.url }}" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
-              View project</a>
-            </p>
+            <p class="repo-link"><a href="{{ page.extra.url }}" target="_blank" rel="noopener">View repo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a></p>
           {% endif %}
         </li>
       {% endfor %}
     </ul>
-
-  {% else %}
-    {# Hobbies: cards with icons #}
-    <div class="hobby-grid">
-      {% for page in section.pages %}
-        <a class="card" href="{{ page.permalink }}" style="text-decoration: none; color: inherit;">
-          <span class="icon">
-            {{ icons::hobby_icon(title=page.title) }}
-          </span>
-          <span class="body">
-            <h3>{{ page.title }}</h3>
-            {% if page.content is defined and page.content | trim | length > 0 %}
-              <p class="desc">{{ page.content | striptags }}</p>
-            {% endif %}
-          </span>
-        </a>
-      {% endfor %}
-    </div>
   {% endif %}
 {% endblock content %}

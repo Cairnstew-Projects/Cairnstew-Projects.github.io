@@ -1,6 +1,6 @@
 +++
 title = "Data Analyst Team Lead (university capstone)"
-weight = 6
+weight = 3
 date = 2024-01-01
 draft = false
 
