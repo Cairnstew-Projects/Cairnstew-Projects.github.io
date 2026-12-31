@@ -8,6 +8,7 @@ with ``schema.sql``. Dict insertion order is the site's section order.
 
 import os
 import sqlite3
+import urllib.parse
 
 DEFAULT_SCHEMA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql")
 
@@ -99,6 +100,28 @@ def validate_values(content_type: str, values: dict) -> None:
             )
         if "end_label" in values and not isinstance(values["end_label"], str):
             raise ValueError("field 'end_label' must be a string")
+
+
+def validate_row(content_type: str, row: dict) -> None:
+    """Validate row values for a content type (full or partial row)."""
+    if not isinstance(row, dict):
+        raise ValueError("row must be an object")
+    validate_values(content_type, row)
+
+
+def validate_http_url(url: str, field: str = "url") -> None:
+    """Validate that a value is an absolute http(s) URL."""
+    if not isinstance(url, str) or not url:
+        raise ValueError(f"'{field}' must be an http(s) URL")
+    if any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url):
+        raise ValueError(f"'{field}' must be an http(s) URL without whitespace")
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.netloc or not parts.hostname:
+        raise ValueError(f"'{field}' must be an http(s) URL")
+    try:
+        parts.port
+    except ValueError as exc:
+        raise ValueError(f"'{field}' has an invalid port") from exc
 
 
 def open_db(db_path: str, schema_path: str | None = None) -> sqlite3.Connection:
