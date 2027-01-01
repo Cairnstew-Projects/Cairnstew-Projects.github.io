@@ -51,7 +51,7 @@
       {% for page in section.pages %}
         <li>
           <div class="when">{{ icons::date_range(page=page) }}</div>
-          <h3>{{ page.title }}</h3>
+          <h3><a href="{{ page.permalink }}">{{ page.title }}</a></h3>
           {% if page.extra is defined and page.extra.organization %}<div class="org">{{ page.extra.organization }}</div>{% endif %}
           {% if page.content is defined and page.content | trim | length > 0 %}
             <div class="desc prose">{{ page.content | safe }}</div>
