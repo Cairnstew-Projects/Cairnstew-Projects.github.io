@@ -8,13 +8,13 @@ Zola 0.22.1 from a pinned nixpkgs revision.
 | Path | Purpose |
 |---|---|
 | `config.toml` | Zola configuration and site metadata. |
-| `templates/` | Zola templates (`base.html`, `index.html`, `section.html`, `page.html`). |
-| `content/` | Markdown content and TOML front matter for the three sections (`skills`, `experience`, `hobbies`). |
+| `templates/` | Zola templates (`base.html`, `index.html`, `section.html`, `page.html`) and shared macros (`_macros.html`). |
+| `content/` | Markdown content and TOML front matter for the five sections (`projects`, `skills`, `experience`, `education`, `hobbies`). |
 | `schema.sql`, `seed.sql` | SQLite CV content store schema and seed rows. |
 | `cv_content.py` | Shared content-type metadata (`CONTENT_TYPES`) and SQLite helpers used by `render.py` and `mcp_server.py`. |
 | `render.py` | Renders the SQLite store into `content/<section>/<slug>.md`. |
 | `mcp_server.py` | Stdlib JSON-RPC MCP server for CV content CRUD (`cv_list`, `cv_add`, `cv_update`, `cv_delete`). |
-| `scripts/check.py` | Fast dependency-free validation of Python tools, content front matter, and the renderer. |
+| `scripts/check.py` | Fast dependency-free validation of Python tools, site config, content front matter, navigation, and the renderer. |
 | `flake.nix` | Builds the site (`nix build .#site`) with pinned nixpkgs/Zola. |
 | `.github/workflows/deploy.yml` | Builds and deploys the site to GitHub Pages on `main`. |
 | `.github/workflows/ci.yml` | Pull-request checks: `scripts/check.py` and `nix build .#site`. |

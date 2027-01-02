@@ -12,7 +12,7 @@ store and MCP server.
 
 ```bash
 nix build .#site                  # full Zola build (pinned nixpkgs/Zola)
-python3 scripts/check.py          # Python, content front matter, renderer
+python3 scripts/check.py          # Python, config, content, nav, renderer
 python3 render.py --db cv.db --content-dir content
 ```
 
