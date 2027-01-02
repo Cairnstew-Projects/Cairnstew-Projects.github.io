@@ -467,6 +467,15 @@
         }
       ]
     },
+    "pr-44": {
+      "attempts": [
+        {
+          "issue": 44,
+          "at": "2027-01-02T02:43:56.793183807Z",
+          "outcome": "pending"
+        }
+      ]
+    },
     "pr-8": {
       "attempts": [
         {
@@ -1073,6 +1082,12 @@
       "type": "attempt",
       "fingerprint": "flow-feature",
       "at": "2027-01-02T02:42:13.293012986Z"
+    },
+    {
+      "type": "attempt",
+      "fingerprint": "pr-44",
+      "issue": 44,
+      "at": "2027-01-02T02:43:56.793183807Z"
     }
   ]
 }
