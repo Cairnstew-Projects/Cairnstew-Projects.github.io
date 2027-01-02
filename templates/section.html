@@ -57,7 +57,7 @@
             <div class="desc prose">{{ page.content | safe }}</div>
           {% endif %}
           {% if page.extra is defined and page.extra.url %}
-            <p class="repo-link"><a href="{{ page.extra.url }}" target="_blank" rel="noopener">View repo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a></p>
+            <p class="repo-link"><a href="{{ page.extra.url }}" target="_blank" rel="noopener">{% if section.path is starting_with("/projects") %}View repo{% else %}Visit website{% endif %} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a></p>
           {% endif %}
         </li>
       {% endfor %}
