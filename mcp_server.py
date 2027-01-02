@@ -48,6 +48,13 @@ def _row_id(value) -> int:
     return value
 
 
+def _require_row(table: str, content_type: str, row_id: int) -> sqlite3.Row:
+    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"no row with id {row_id} in '{content_type}'")
+    return row
+
+
 def cv_list(content_type: str, published_only: bool = False) -> list[dict]:
     """List rows for one content type. published_only=True hides drafts."""
     return fetch_rows(conn, content_type, published_only=published_only)
@@ -104,8 +111,7 @@ def cv_add(content_type: str, data: dict) -> dict:
         cur = conn.execute(
             f"INSERT INTO {table} ({cols}) VALUES ({marks})", tuple(vals.values())
         )
-    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (cur.lastrowid,)).fetchone()
-    return dict(row)
+    return dict(_require_row(table, content_type, cur.lastrowid))
 
 
 def cv_update(content_type: str, id: int, data: dict) -> dict:
@@ -116,9 +122,7 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
     vals = _coerce(spec, data)
     if not vals:
         raise ValueError("cv_update requires at least one field in data")
-    existing = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
-    if existing is None:
-        raise ValueError(f"no row with id {row_id} in '{content_type}'")
+    existing = _require_row(table, content_type, row_id)
     validate_row(content_type, {**dict(existing), **vals})
     assignments = ", ".join(f"{col} = ?" for col in vals)
     with conn:
@@ -128,8 +132,7 @@ def cv_update(content_type: str, id: int, data: dict) -> dict:
         )
         if cur.rowcount == 0:
             raise ValueError(f"no row with id {row_id} in '{content_type}'")
-    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
-    return dict(row)
+    return dict(_require_row(table, content_type, row_id))
 
 
 def cv_delete(content_type: str, id: int) -> dict:
@@ -137,9 +140,7 @@ def cv_delete(content_type: str, id: int) -> dict:
     spec = content_spec(content_type)
     table = spec["table"]
     row_id = _row_id(id)
-    row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
-    if row is None:
-        raise ValueError(f"no row with id {row_id} in '{content_type}'")
+    row = _require_row(table, content_type, row_id)
     with conn:
         cur = conn.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))
         if cur.rowcount == 0:
